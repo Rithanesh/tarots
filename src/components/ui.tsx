@@ -1,0 +1,49 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    ref.current?.focus()
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k)
+    return () => { window.removeEventListener('keydown', k); prev?.focus() }
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="panel w-full max-w-lg max-h-[90vh] overflow-auto">
+        <div className="flex items-center justify-between mb-3"><h2 className="h2">{title}</h2><button className="btn" onClick={onClose} aria-label="Close">✕</button></div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return <label className="block mb-3"><span className="block text-sm muted mb-1">{label}</span>{children}{hint && <span className="block text-xs muted mt-1">{hint}</span>}</label>
+}
+
+export function Toast({ msg }: { msg: string | null }) {
+  return <div role="status" aria-live="polite" className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60]">{msg && <div className="panel shadow-xl">{msg}</div>}</div>
+}
+
+export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+  return <div className="flex items-center justify-between mb-4 gap-3 flex-wrap"><h1 className="h1">{title}</h1><div className="flex gap-2 flex-wrap">{children}</div></div>
+}
+
+/** Minimal, safe Markdown renderer (headings, lists, bold, italics). No HTML injection. */
+export function Markdown({ text }: { text: string }) {
+  const inline = (s: string, k: string): ReactNode[] =>
+    s.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((p, i) => p.startsWith('**') && p.endsWith('**') && p.length > 4 ? <strong key={k + i}>{p.slice(2, -2)}</strong> : p.startsWith('*') && p.endsWith('*') && p.length > 2 ? <em key={k + i}>{p.slice(1, -1)}</em> : p)
+  const out: ReactNode[] = []; let list: string[] = []
+  const flush = () => { if (list.length) { out.push(<ul key={'u' + out.length}>{list.map((l, i) => <li key={i}>{inline(l, 'l' + i)}</li>)}</ul>); list = [] } }
+  text.split('\n').forEach((l, i) => {
+    if (/^\s*[-*] /.test(l)) { list.push(l.replace(/^\s*[-*] /, '')); return }
+    flush()
+    const h = /^(#{1,3}) (.*)/.exec(l)
+    if (h) out.push(h[1].length === 1 ? <h1 key={i}>{inline(h[2], 'h' + i)}</h1> : h[1].length === 2 ? <h2 key={i}>{inline(h[2], 'h' + i)}</h2> : <h3 key={i}>{inline(h[2], 'h' + i)}</h3>)
+    else if (l.trim()) out.push(<p key={i}>{inline(l, 'p' + i)}</p>)
+  })
+  flush()
+  return <div className="prose-lite">{out}</div>
+}

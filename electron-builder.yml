@@ -1,0 +1,25 @@
+appId: com.example.tarotdesktop
+productName: Tarot Desktop
+directories: { output: release, buildResources: build }
+files:
+  - out/**
+  - package.json
+asar: true
+asarUnpack:
+  - "**/node_modules/better-sqlite3/**"
+  - "**/node_modules/node-llama-cpp/**"
+  - "**/node_modules/@node-llama-cpp/**"
+extraResources:
+  - { from: assets, to: assets, filter: ["**/*", "!**/*.part"] }
+  - { from: docs, to: docs, filter: ["ART_CREDITS.md", "DATA_CREDITS.md"] }
+npmRebuild: true
+mac:
+  category: public.app-category.lifestyle
+  target:
+    - { target: dmg, arch: [arm64, x64] }
+  hardenedRuntime: false          # personal use. Enable plus notarization if you ever distribute.
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  identity: null                  # unsigned: first launch via right-click > Open
+dmg: { sign: false }

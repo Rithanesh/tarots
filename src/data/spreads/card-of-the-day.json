@@ -1,0 +1,4 @@
+{ "id": "card-of-the-day", "name": "Card of the Day", "mode": "card-of-the-day", "builtin": true,
+  "description": "One card to set a gentle theme for your day.", "cardCount": 1,
+  "positions": [{ "label": "Today's theme", "description": "The energy or theme you might notice today.", "hint": "How could this theme show up in small moments?", "x": 50, "y": 50 }],
+  "suggestedQuestions": ["What theme could guide me today?"] }

@@ -1,0 +1,410 @@
+{
+ "id": "art-deco-gilt",
+ "name": "Art Deco Gilt",
+ "license": "Original design, personal use",
+ "author": "Generated procedurally for Tarot Desktop",
+ "source": "scripts/generate-extra-decks.ts",
+ "generated": true,
+ "partial": false,
+ "ext": "svg",
+ "caption": false,
+ "cards": {
+  "the-fool": {
+   "file": "the-fool.svg",
+   "alt": "The Fool, Major Arcana 0. A small traveler at the edge of a cliff beneath a bright sun, with a little dog. (Art Deco Gilt deck)"
+  },
+  "the-magician": {
+   "file": "the-magician.svg",
+   "alt": "The Magician, Major Arcana I. A figure with one arm raised and one pointing down, an infinity sign overhead, and four suit symbols on a table. (Art Deco Gilt deck)"
+  },
+  "the-high-priestess": {
+   "file": "the-high-priestess.svg",
+   "alt": "The High Priestess, Major Arcana II. A veiled figure seated between a dark and a light pillar, a crescent moon at her feet. (Art Deco Gilt deck)"
+  },
+  "the-empress": {
+   "file": "the-empress.svg",
+   "alt": "The Empress, Major Arcana III. A crowned figure among wheat and flowing water, with a heart-shaped symbol of Venus. (Art Deco Gilt deck)"
+  },
+  "the-emperor": {
+   "file": "the-emperor.svg",
+   "alt": "The Emperor, Major Arcana IV. A figure on a square stone throne, with ram-horn spirals on either side, before a bare mountain. (Art Deco Gilt deck)"
+  },
+  "the-hierophant": {
+   "file": "the-hierophant.svg",
+   "alt": "The Hierophant, Major Arcana V. A robed teacher between two pillars holding a three-tiered staff, with two small students kneeling below. (Art Deco Gilt deck)"
+  },
+  "the-lovers": {
+   "file": "the-lovers.svg",
+   "alt": "The Lovers, Major Arcana VI. Two figures standing beneath a winged angel and a bright sun, with a tree on either side. (Art Deco Gilt deck)"
+  },
+  "the-chariot": {
+   "file": "the-chariot.svg",
+   "alt": "The Chariot, Major Arcana VII. A figure in a chariot beneath a canopy of stars, drawn by one dark and one light sphinx. (Art Deco Gilt deck)"
+  },
+  "strength": {
+   "file": "strength.svg",
+   "alt": "Strength, Major Arcana VIII. A calm figure gently holding a lion, an infinity sign glowing above her head. (Art Deco Gilt deck)"
+  },
+  "the-hermit": {
+   "file": "the-hermit.svg",
+   "alt": "The Hermit, Major Arcana IX. A cloaked figure on a snowy peak holding a lantern that holds a six-pointed star. (Art Deco Gilt deck)"
+  },
+  "wheel-of-fortune": {
+   "file": "wheel-of-fortune.svg",
+   "alt": "Wheel of Fortune, Major Arcana X. A great wheel marked with symbols, circled by four small emblems in the corners. (Art Deco Gilt deck)"
+  },
+  "justice": {
+   "file": "justice.svg",
+   "alt": "Justice, Major Arcana XI. A figure seated between two pillars holding a pair of scales and an upright sword. (Art Deco Gilt deck)"
+  },
+  "the-hanged-man": {
+   "file": "the-hanged-man.svg",
+   "alt": "The Hanged Man, Major Arcana XII. A calm figure hanging upside down from a living tree, a glowing halo around the head. (Art Deco Gilt deck)"
+  },
+  "death": {
+   "file": "death.svg",
+   "alt": "Death, Major Arcana XIII. A sun rising between two towers over a river, a flowering branch in the foreground. (Art Deco Gilt deck)"
+  },
+  "temperance": {
+   "file": "temperance.svg",
+   "alt": "Temperance, Major Arcana XIV. An angel pouring water between two cups, one foot on land and one in a pool, a path leading toward a distant sun. (Art Deco Gilt deck)"
+  },
+  "the-devil": {
+   "file": "the-devil.svg",
+   "alt": "The Devil, Major Arcana XV. A horned figure on a pedestal above two loosely chained companions, an inverted star overhead. (Art Deco Gilt deck)"
+  },
+  "the-tower": {
+   "file": "the-tower.svg",
+   "alt": "The Tower, Major Arcana XVI. A tall tower struck by lightning, its crown falling away amid sparks, two small figures tumbling. (Art Deco Gilt deck)"
+  },
+  "the-star": {
+   "file": "the-star.svg",
+   "alt": "The Star, Major Arcana XVII. A large eight-pointed star with seven smaller stars above a kneeling figure pouring water onto land and into a pool. (Art Deco Gilt deck)"
+  },
+  "the-moon": {
+   "file": "the-moon.svg",
+   "alt": "The Moon, Major Arcana XVIII. A large moon above a winding path between two towers, a dog and a wolf howling, a crayfish rising from a pool. (Art Deco Gilt deck)"
+  },
+  "the-sun": {
+   "file": "the-sun.svg",
+   "alt": "The Sun, Major Arcana XIX. A large radiant sun with alternating straight and wavy rays, sunflowers along a wall below. (Art Deco Gilt deck)"
+  },
+  "judgement": {
+   "file": "judgement.svg",
+   "alt": "Judgement, Major Arcana XX. An angel sounding a long trumpet above clouds, with figures below raising their arms toward it. (Art Deco Gilt deck)"
+  },
+  "the-world": {
+   "file": "the-world.svg",
+   "alt": "The World, Major Arcana XXI. A dancing figure within a large laurel wreath, with four small emblems in the corners. (Art Deco Gilt deck)"
+  },
+  "ace-of-wands": {
+   "file": "ace-of-wands.svg",
+   "alt": "Ace of Wands: a hand from a cloud offering one large wands emblem. (Art Deco Gilt deck)"
+  },
+  "two-of-wands": {
+   "file": "two-of-wands.svg",
+   "alt": "Two of Wands: 2 wands emblems. (Art Deco Gilt deck)"
+  },
+  "three-of-wands": {
+   "file": "three-of-wands.svg",
+   "alt": "Three of Wands: 3 wands emblems. (Art Deco Gilt deck)"
+  },
+  "four-of-wands": {
+   "file": "four-of-wands.svg",
+   "alt": "Four of Wands: 4 wands emblems. (Art Deco Gilt deck)"
+  },
+  "five-of-wands": {
+   "file": "five-of-wands.svg",
+   "alt": "Five of Wands: 5 wands emblems. (Art Deco Gilt deck)"
+  },
+  "six-of-wands": {
+   "file": "six-of-wands.svg",
+   "alt": "Six of Wands: 6 wands emblems. (Art Deco Gilt deck)"
+  },
+  "seven-of-wands": {
+   "file": "seven-of-wands.svg",
+   "alt": "Seven of Wands: 7 wands emblems. (Art Deco Gilt deck)"
+  },
+  "eight-of-wands": {
+   "file": "eight-of-wands.svg",
+   "alt": "Eight of Wands: 8 wands emblems. (Art Deco Gilt deck)"
+  },
+  "nine-of-wands": {
+   "file": "nine-of-wands.svg",
+   "alt": "Nine of Wands: 9 wands emblems. (Art Deco Gilt deck)"
+  },
+  "ten-of-wands": {
+   "file": "ten-of-wands.svg",
+   "alt": "Ten of Wands: 10 wands emblems. (Art Deco Gilt deck)"
+  },
+  "page-of-wands": {
+   "file": "page-of-wands.svg",
+   "alt": "Page of Wands: a stylized page holding the emblem of wands. (Art Deco Gilt deck)"
+  },
+  "knight-of-wands": {
+   "file": "knight-of-wands.svg",
+   "alt": "Knight of Wands: a stylized knight holding the emblem of wands. (Art Deco Gilt deck)"
+  },
+  "queen-of-wands": {
+   "file": "queen-of-wands.svg",
+   "alt": "Queen of Wands: a stylized queen holding the emblem of wands. (Art Deco Gilt deck)"
+  },
+  "king-of-wands": {
+   "file": "king-of-wands.svg",
+   "alt": "King of Wands: a stylized king holding the emblem of wands. (Art Deco Gilt deck)"
+  },
+  "ace-of-cups": {
+   "file": "ace-of-cups.svg",
+   "alt": "Ace of Cups: a hand from a cloud offering one large cups emblem. (Art Deco Gilt deck)"
+  },
+  "two-of-cups": {
+   "file": "two-of-cups.svg",
+   "alt": "Two of Cups: 2 cups emblems. (Art Deco Gilt deck)"
+  },
+  "three-of-cups": {
+   "file": "three-of-cups.svg",
+   "alt": "Three of Cups: 3 cups emblems. (Art Deco Gilt deck)"
+  },
+  "four-of-cups": {
+   "file": "four-of-cups.svg",
+   "alt": "Four of Cups: 4 cups emblems. (Art Deco Gilt deck)"
+  },
+  "five-of-cups": {
+   "file": "five-of-cups.svg",
+   "alt": "Five of Cups: 5 cups emblems. (Art Deco Gilt deck)"
+  },
+  "six-of-cups": {
+   "file": "six-of-cups.svg",
+   "alt": "Six of Cups: 6 cups emblems. (Art Deco Gilt deck)"
+  },
+  "seven-of-cups": {
+   "file": "seven-of-cups.svg",
+   "alt": "Seven of Cups: 7 cups emblems. (Art Deco Gilt deck)"
+  },
+  "eight-of-cups": {
+   "file": "eight-of-cups.svg",
+   "alt": "Eight of Cups: 8 cups emblems. (Art Deco Gilt deck)"
+  },
+  "nine-of-cups": {
+   "file": "nine-of-cups.svg",
+   "alt": "Nine of Cups: 9 cups emblems. (Art Deco Gilt deck)"
+  },
+  "ten-of-cups": {
+   "file": "ten-of-cups.svg",
+   "alt": "Ten of Cups: 10 cups emblems. (Art Deco Gilt deck)"
+  },
+  "page-of-cups": {
+   "file": "page-of-cups.svg",
+   "alt": "Page of Cups: a stylized page holding the emblem of cups. (Art Deco Gilt deck)"
+  },
+  "knight-of-cups": {
+   "file": "knight-of-cups.svg",
+   "alt": "Knight of Cups: a stylized knight holding the emblem of cups. (Art Deco Gilt deck)"
+  },
+  "queen-of-cups": {
+   "file": "queen-of-cups.svg",
+   "alt": "Queen of Cups: a stylized queen holding the emblem of cups. (Art Deco Gilt deck)"
+  },
+  "king-of-cups": {
+   "file": "king-of-cups.svg",
+   "alt": "King of Cups: a stylized king holding the emblem of cups. (Art Deco Gilt deck)"
+  },
+  "ace-of-swords": {
+   "file": "ace-of-swords.svg",
+   "alt": "Ace of Swords: a hand from a cloud offering one large swords emblem. (Art Deco Gilt deck)"
+  },
+  "two-of-swords": {
+   "file": "two-of-swords.svg",
+   "alt": "Two of Swords: 2 swords emblems. (Art Deco Gilt deck)"
+  },
+  "three-of-swords": {
+   "file": "three-of-swords.svg",
+   "alt": "Three of Swords: 3 swords emblems. (Art Deco Gilt deck)"
+  },
+  "four-of-swords": {
+   "file": "four-of-swords.svg",
+   "alt": "Four of Swords: 4 swords emblems. (Art Deco Gilt deck)"
+  },
+  "five-of-swords": {
+   "file": "five-of-swords.svg",
+   "alt": "Five of Swords: 5 swords emblems. (Art Deco Gilt deck)"
+  },
+  "six-of-swords": {
+   "file": "six-of-swords.svg",
+   "alt": "Six of Swords: 6 swords emblems. (Art Deco Gilt deck)"
+  },
+  "seven-of-swords": {
+   "file": "seven-of-swords.svg",
+   "alt": "Seven of Swords: 7 swords emblems. (Art Deco Gilt deck)"
+  },
+  "eight-of-swords": {
+   "file": "eight-of-swords.svg",
+   "alt": "Eight of Swords: 8 swords emblems. (Art Deco Gilt deck)"
+  },
+  "nine-of-swords": {
+   "file": "nine-of-swords.svg",
+   "alt": "Nine of Swords: 9 swords emblems. (Art Deco Gilt deck)"
+  },
+  "ten-of-swords": {
+   "file": "ten-of-swords.svg",
+   "alt": "Ten of Swords: 10 swords emblems. (Art Deco Gilt deck)"
+  },
+  "page-of-swords": {
+   "file": "page-of-swords.svg",
+   "alt": "Page of Swords: a stylized page holding the emblem of swords. (Art Deco Gilt deck)"
+  },
+  "knight-of-swords": {
+   "file": "knight-of-swords.svg",
+   "alt": "Knight of Swords: a stylized knight holding the emblem of swords. (Art Deco Gilt deck)"
+  },
+  "queen-of-swords": {
+   "file": "queen-of-swords.svg",
+   "alt": "Queen of Swords: a stylized queen holding the emblem of swords. (Art Deco Gilt deck)"
+  },
+  "king-of-swords": {
+   "file": "king-of-swords.svg",
+   "alt": "King of Swords: a stylized king holding the emblem of swords. (Art Deco Gilt deck)"
+  },
+  "ace-of-pentacles": {
+   "file": "ace-of-pentacles.svg",
+   "alt": "Ace of Pentacles: a hand from a cloud offering one large pentacles emblem. (Art Deco Gilt deck)"
+  },
+  "two-of-pentacles": {
+   "file": "two-of-pentacles.svg",
+   "alt": "Two of Pentacles: 2 pentacles emblems. (Art Deco Gilt deck)"
+  },
+  "three-of-pentacles": {
+   "file": "three-of-pentacles.svg",
+   "alt": "Three of Pentacles: 3 pentacles emblems. (Art Deco Gilt deck)"
+  },
+  "four-of-pentacles": {
+   "file": "four-of-pentacles.svg",
+   "alt": "Four of Pentacles: 4 pentacles emblems. (Art Deco Gilt deck)"
+  },
+  "five-of-pentacles": {
+   "file": "five-of-pentacles.svg",
+   "alt": "Five of Pentacles: 5 pentacles emblems. (Art Deco Gilt deck)"
+  },
+  "six-of-pentacles": {
+   "file": "six-of-pentacles.svg",
+   "alt": "Six of Pentacles: 6 pentacles emblems. (Art Deco Gilt deck)"
+  },
+  "seven-of-pentacles": {
+   "file": "seven-of-pentacles.svg",
+   "alt": "Seven of Pentacles: 7 pentacles emblems. (Art Deco Gilt deck)"
+  },
+  "eight-of-pentacles": {
+   "file": "eight-of-pentacles.svg",
+   "alt": "Eight of Pentacles: 8 pentacles emblems. (Art Deco Gilt deck)"
+  },
+  "nine-of-pentacles": {
+   "file": "nine-of-pentacles.svg",
+   "alt": "Nine of Pentacles: 9 pentacles emblems. (Art Deco Gilt deck)"
+  },
+  "ten-of-pentacles": {
+   "file": "ten-of-pentacles.svg",
+   "alt": "Ten of Pentacles: 10 pentacles emblems. (Art Deco Gilt deck)"
+  },
+  "page-of-pentacles": {
+   "file": "page-of-pentacles.svg",
+   "alt": "Page of Pentacles: a stylized page holding the emblem of pentacles. (Art Deco Gilt deck)"
+  },
+  "knight-of-pentacles": {
+   "file": "knight-of-pentacles.svg",
+   "alt": "Knight of Pentacles: a stylized knight holding the emblem of pentacles. (Art Deco Gilt deck)"
+  },
+  "queen-of-pentacles": {
+   "file": "queen-of-pentacles.svg",
+   "alt": "Queen of Pentacles: a stylized queen holding the emblem of pentacles. (Art Deco Gilt deck)"
+  },
+  "king-of-pentacles": {
+   "file": "king-of-pentacles.svg",
+   "alt": "King of Pentacles: a stylized king holding the emblem of pentacles. (Art Deco Gilt deck)"
+  }
+ },
+ "back": {
+  "file": "back.svg",
+  "alt": "Card back of the Art Deco Gilt deck"
+ },
+ "sha256": {
+  "the-fool.svg": "4cdc6f15baee80d661bb8f2e4fc7fe35c42b4c210aff40edbdc1ed2152ee3a10",
+  "the-magician.svg": "0fafce30c761409b594a16398c9e7987e027861112f136cf98e5e3a1e611e56c",
+  "the-high-priestess.svg": "9291d77bf8cb4c6e4845981064d6ea3420d7f4cf9fb49c773915bc33c0afe718",
+  "the-empress.svg": "2bb9dfb9ba103cf49ad791b1436f83592b758d1c7e53d87abe5c2cdad2a4c602",
+  "the-emperor.svg": "60ce6dfe683c30153c6ffab7f690f1b725dbc36a8a84c66c51db1a4c7f0b8904",
+  "the-hierophant.svg": "7c7e0fb4927d2e42e524ea6b97b1c4cd87edac74af4eb0a33047ff8746ae0200",
+  "the-lovers.svg": "40129fc715d62114b266779a3d159bfe0a522b83e774ff8c49864d629d3c4df0",
+  "the-chariot.svg": "904ef0965381a96df79d9de56b486dafff2846c7e8835df557dd5f80074f5637",
+  "strength.svg": "21002db9a1f79235cf473ab5676cb7d86bc43c79a13ed2e0ba35cdbf06155467",
+  "the-hermit.svg": "4c3747df95d0bc25b0863c420284ed2606643df1c8ae4720fb72d343159416c8",
+  "wheel-of-fortune.svg": "ff5fe49cf558910bb80c5e0b199cce2c206ae98a54d90408eaacda40a54fb90e",
+  "justice.svg": "9a990e9ade7f76d3a518c93894eae41725bf0dacf14abff7d491cc61313840ce",
+  "the-hanged-man.svg": "d467d467299338ecfe8a312576c3017cec6e8b9bf7e45fb615078f84d4bab11e",
+  "death.svg": "18aa7ec1407230d05eb105769e1341708db83df9fa6280b7b33bb175e8d5a928",
+  "temperance.svg": "60948e4a83a51df5e525c099d6f978b63577d8ba65a320ffecdec14e2c2af6c0",
+  "the-devil.svg": "be5dc7a4112b858917b6e1a91978da1b2b8e53abcbf341177c091dd4879402bb",
+  "the-tower.svg": "ce5602d5c2bdb69f57df6a87aa57387535565b2f68e9eb6336199e6a38b8be0f",
+  "the-star.svg": "19888f784bd6102d07f5517ee5667872135dcdadc54ebc8ca3ff895b57b7db59",
+  "the-moon.svg": "701ddaccd7ce3aa96cbb24b438d3a3999081fa3da8cf09a878b1fe69a2300c06",
+  "the-sun.svg": "0f8c47fbb3f638de70c12b818e41d5d51a47b4ac321d446c28e6fc6ebb4fa3fc",
+  "judgement.svg": "8d44c2ab8cb23f661f891e7ee8829e8d0ffd1c121c5d2f06b10fe101b8ad29e6",
+  "the-world.svg": "31b7961b582dfb3c31b691b994b21512a1e8ecbc9647cc542a10320154f2367d",
+  "ace-of-wands.svg": "f61a645791f7f74e1bdaf43f6fc730c9deeec5d5a410b01421762f60042b5e3c",
+  "two-of-wands.svg": "422510c3863120abc72d7e86b0b65169fd9c08b52969f3ec34a52dbec20cfcc5",
+  "three-of-wands.svg": "182cc9e119905b52b6830770046a91c5c9ab5d908ed85f455520e490932e8083",
+  "four-of-wands.svg": "a217e48d938e4be9c881b36c0595f17a4b35224b57490882d064d6cd45cb5fad",
+  "five-of-wands.svg": "e37d2d84286d12606a7fe79bd7bba4576fc32d0785ed91b7a8054fb204f1eb92",
+  "six-of-wands.svg": "d9a90c76cabeb14a41d69714cbe7c911282164514e5489fc0f2758864775a9fa",
+  "seven-of-wands.svg": "88f0fbcdf0d04e079068e2f9b1a2af9352e4e4d775576c5d499f5495aea6cd59",
+  "eight-of-wands.svg": "16341aebab37fd9e2b21620334278c2e6478432974999657bd86f2b6ddedcaa4",
+  "nine-of-wands.svg": "c86ba12490d6be9a678983b7eb44ee710961391b0398f0a3e477eb50b0d61139",
+  "ten-of-wands.svg": "b2835ced291c60c27b57ad0a8889cb1a6355a3cf9f5e55519467d81ccd4843c5",
+  "page-of-wands.svg": "24e76537542cfdee5e62de24ce60620001f44066a75053d50b259a5eaf12ca76",
+  "knight-of-wands.svg": "4b02790c18976a5a14380c201331c0b5fc64e9ebd28407a01616f91801f530e0",
+  "queen-of-wands.svg": "989b7f393e428064519a99dce491bf72f96f6e865d4638063e1b43b31040269e",
+  "king-of-wands.svg": "a0b2d423759a185f1efba5b9af3db72602c3a8b040ec2477c3076f91237e948f",
+  "ace-of-cups.svg": "e8235e1a8eeda7c2d845d6a7d7825b66939a17d3c14008c491b793196cf18454",
+  "two-of-cups.svg": "33bb4d93eea911f88e90bbf93bec49e374e0f85b8b6046ddee3affa9bcddd8fa",
+  "three-of-cups.svg": "a5d6b8e631f8d05f7a28c9e6054f4079086ed580c54303bd74552cf39cd6a79d",
+  "four-of-cups.svg": "00906a0e23065830d383bde8c7c0594b5c4ccb99d005b8fe30f24d2f334c5902",
+  "five-of-cups.svg": "8ae69bd95948172f224f182bc6005953c69f781bd7f4fcb55f3b2ea6a55e9716",
+  "six-of-cups.svg": "540b3d0f8f74554cf76ebfffc5a51650ebab91194db72a6509fcfdbee2539e6f",
+  "seven-of-cups.svg": "a37d3845331d89a396454220f3591a20e2a5b6973759dd2f9d9d452965447313",
+  "eight-of-cups.svg": "03e12341781ad2d79010a9bd949b22bb6a4513bfb8e87da98adb19a1855bae4e",
+  "nine-of-cups.svg": "e53e4d4a2120fc74c34ce9aae254431bd9e0f13ca5fd0be223c6037789246521",
+  "ten-of-cups.svg": "b3c20253cb0de928175ce194762e7c1d458c6e5abdefc9717596f6f018b748cb",
+  "page-of-cups.svg": "160ec8898556932017c5ead2ffc520a14e642e2cbdced2b07aeab7c1d0fa2e0c",
+  "knight-of-cups.svg": "093641ea462436737807b1ebfd19fcd60ac761ad5dbf04e4adb28af1081119be",
+  "queen-of-cups.svg": "747a122bda27d92e831c7e0730fce28646aa94486699fd611b361944db8c8b3d",
+  "king-of-cups.svg": "58895767c3f9e0a5cec84d94346d2612860057008a0565512da112b40dd4b876",
+  "ace-of-swords.svg": "84afb42774a3443c14a375e8f44c22f382c83db569f228ebf33a8edd4be90c61",
+  "two-of-swords.svg": "0641a546c6fe6392f8298563639954329d7c77e6772cad2ba18a19da373da387",
+  "three-of-swords.svg": "21772304ee05278ec3778effacd6cc9c262ae60935184c2e3b58a8e2255d665c",
+  "four-of-swords.svg": "2b30c47e3e2af9b38b7640dc60c558c6f8605988e50d8fc582a99d8bdc349668",
+  "five-of-swords.svg": "6fe3739b2db95a30baa5eaa14a5125540acf99ce330b9decdc8984ca333e6e9b",
+  "six-of-swords.svg": "48159bc0d84e61b3020b55f7c3e5716041026a21841e2778eb7db6222753ca4a",
+  "seven-of-swords.svg": "19294ee1b27f3b1aea23e77caffd51ddad1392aae2281594455e7bb6c451a6a8",
+  "eight-of-swords.svg": "6c256e22f4d17b879abd6b11fb744e8269fc1aff9034de8d40f954a5cabb8609",
+  "nine-of-swords.svg": "4a62ba353a23579124d299b26a13d42ddaaae4c275d537a819bd983616011cc4",
+  "ten-of-swords.svg": "c83010b4d5d87fe0fb81ff2f29d32835a945378e8b4617706b492a8470153d85",
+  "page-of-swords.svg": "8873225a9ba70c4b7a176ca41fab7e8951899e8204dc3bde65bdc187081c72f9",
+  "knight-of-swords.svg": "576031b5e79d86479b28bb7e2bb76f2c7f0e655c9ae22434d110498ccb45036d",
+  "queen-of-swords.svg": "572f07074fd99fc5e84e87932d5d49759d512bdb3a052902b97c57b612935232",
+  "king-of-swords.svg": "05bc205040a3eaddc420398125e036138d477941a4c26c339acdf16a33d4f657",
+  "ace-of-pentacles.svg": "98ca392234fbc3c1b83684afa651d406c7057c593d42062697c711aec5afba76",
+  "two-of-pentacles.svg": "addea0bc1ca8eeec84fd46149813de8a805f358f5efcf4a63f3d97c49f77e6fb",
+  "three-of-pentacles.svg": "8d20101d14163a5812989f60e296bc0727f5639e722cb8b11e0b855cd4267ca8",
+  "four-of-pentacles.svg": "67077e3966876b0222861bf0892d08fca7bd69b1a68116dfc6233ed25471c9c3",
+  "five-of-pentacles.svg": "8f77d24b11c5d7905e5455e6ab33994a9982749c9bd9fde01983acc88ae31d3f",
+  "six-of-pentacles.svg": "0730b65d81f8a1d8acc9c490d4fbcf9df34c210820b09f33e2da09d32e68ad41",
+  "seven-of-pentacles.svg": "fe42d33d6c56dd1a1c3c1204cb0dcadbe9b6c7d9fc98e8b724fec54249794dbc",
+  "eight-of-pentacles.svg": "e5c030988b6655133005d40ec288e0c1be9506cb46fbbac82ba5fba554dd7677",
+  "nine-of-pentacles.svg": "987335efa952737984733e1732e9e881b61ac8cb4a007b985a0c3f63def8221e",
+  "ten-of-pentacles.svg": "edbf90a4bc054f14b50659c420a5506156e4c1038a1113385abf6336e948cd16",
+  "page-of-pentacles.svg": "fea8f4bed81ab3874f96a636b4b694525ab302bd91923b97fbf087411671d2b9",
+  "knight-of-pentacles.svg": "d08ff79745d60fc85781ed96d742f7c6588a5a86d0c25ea2d71ecb645f330f3f",
+  "queen-of-pentacles.svg": "f78c027775fc53b870d4fc61f01de2ee5e2ec7d025de33aac04ba802f9d2b5c9",
+  "king-of-pentacles.svg": "1564dded850a11a0b47eb1040ebd64abc7767beaee6e0c397b851234a3c0e954",
+  "back.svg": "570930e21ade2bd72baf545f7467abec795fb726941bba03e9a43c61a69c259e"
+ }
+}

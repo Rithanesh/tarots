@@ -1,0 +1,53 @@
+{
+  "name": "tarot-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline-first tarot desktop app (macOS). Hobby project.",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "gen:deck": "tsx scripts/generate-deck.ts",
+    "gen:decks": "tsx scripts/generate-extra-decks.ts",
+    "gen:cards": "tsx scripts/build-card-data.ts",
+    "fetch:assets": "tsx scripts/fetch-assets.ts",
+    "validate": "tsx scripts/validate-content.ts",
+    "bench": "tsx scripts/bench-models.ts",
+    "rebuild": "electron-builder install-app-deps",
+    "dist": "npm run gen:deck && npm run build && electron-builder --mac"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "fflate": "0.8.4",
+    "framer-motion": "15.0.3",
+    "node-llama-cpp": "3.22.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "jsdom": "^31.3.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "author": "Tarot Desktop hobby project"
+}

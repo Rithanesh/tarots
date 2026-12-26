@@ -1,0 +1,409 @@
+{
+ "id": "arcana-original",
+ "name": "Arcana Original",
+ "license": "original, personal use",
+ "author": "Generated procedurally for Tarot Desktop",
+ "source": "scripts/generate-deck.ts",
+ "generated": true,
+ "partial": false,
+ "ext": "svg",
+ "cards": {
+  "the-fool": {
+   "file": "the-fool.svg",
+   "alt": "The Fool, Major Arcana 0. A small traveler at the edge of a cliff beneath a bright sun, with a little dog."
+  },
+  "the-magician": {
+   "file": "the-magician.svg",
+   "alt": "The Magician, Major Arcana I. A figure with one arm raised and one pointing down, an infinity sign overhead, and four suit symbols on a table."
+  },
+  "the-high-priestess": {
+   "file": "the-high-priestess.svg",
+   "alt": "The High Priestess, Major Arcana II. A veiled figure seated between a dark and a light pillar, a crescent moon at her feet."
+  },
+  "the-empress": {
+   "file": "the-empress.svg",
+   "alt": "The Empress, Major Arcana III. A crowned figure among wheat and flowing water, with a heart-shaped symbol of Venus."
+  },
+  "the-emperor": {
+   "file": "the-emperor.svg",
+   "alt": "The Emperor, Major Arcana IV. A figure on a square stone throne, with ram-horn spirals on either side, before a bare mountain."
+  },
+  "the-hierophant": {
+   "file": "the-hierophant.svg",
+   "alt": "The Hierophant, Major Arcana V. A robed teacher between two pillars holding a three-tiered staff, with two small students kneeling below."
+  },
+  "the-lovers": {
+   "file": "the-lovers.svg",
+   "alt": "The Lovers, Major Arcana VI. Two figures standing beneath a winged angel and a bright sun, with a tree on either side."
+  },
+  "the-chariot": {
+   "file": "the-chariot.svg",
+   "alt": "The Chariot, Major Arcana VII. A figure in a chariot beneath a canopy of stars, drawn by one dark and one light sphinx."
+  },
+  "strength": {
+   "file": "strength.svg",
+   "alt": "Strength, Major Arcana VIII. A calm figure gently holding a lion, an infinity sign glowing above her head."
+  },
+  "the-hermit": {
+   "file": "the-hermit.svg",
+   "alt": "The Hermit, Major Arcana IX. A cloaked figure on a snowy peak holding a lantern that holds a six-pointed star."
+  },
+  "wheel-of-fortune": {
+   "file": "wheel-of-fortune.svg",
+   "alt": "Wheel of Fortune, Major Arcana X. A great wheel marked with symbols, circled by four small emblems in the corners."
+  },
+  "justice": {
+   "file": "justice.svg",
+   "alt": "Justice, Major Arcana XI. A figure seated between two pillars holding a pair of scales and an upright sword."
+  },
+  "the-hanged-man": {
+   "file": "the-hanged-man.svg",
+   "alt": "The Hanged Man, Major Arcana XII. A calm figure hanging upside down from a living tree, a glowing halo around the head."
+  },
+  "death": {
+   "file": "death.svg",
+   "alt": "Death, Major Arcana XIII. A sun rising between two towers over a river, a flowering branch in the foreground."
+  },
+  "temperance": {
+   "file": "temperance.svg",
+   "alt": "Temperance, Major Arcana XIV. An angel pouring water between two cups, one foot on land and one in a pool, a path leading toward a distant sun."
+  },
+  "the-devil": {
+   "file": "the-devil.svg",
+   "alt": "The Devil, Major Arcana XV. A horned figure on a pedestal above two loosely chained companions, an inverted star overhead."
+  },
+  "the-tower": {
+   "file": "the-tower.svg",
+   "alt": "The Tower, Major Arcana XVI. A tall tower struck by lightning, its crown falling away amid sparks, two small figures tumbling."
+  },
+  "the-star": {
+   "file": "the-star.svg",
+   "alt": "The Star, Major Arcana XVII. A large eight-pointed star with seven smaller stars above a kneeling figure pouring water onto land and into a pool."
+  },
+  "the-moon": {
+   "file": "the-moon.svg",
+   "alt": "The Moon, Major Arcana XVIII. A large moon above a winding path between two towers, a dog and a wolf howling, a crayfish rising from a pool."
+  },
+  "the-sun": {
+   "file": "the-sun.svg",
+   "alt": "The Sun, Major Arcana XIX. A large radiant sun with alternating straight and wavy rays, sunflowers along a wall below."
+  },
+  "judgement": {
+   "file": "judgement.svg",
+   "alt": "Judgement, Major Arcana XX. An angel sounding a long trumpet above clouds, with figures below raising their arms toward it."
+  },
+  "the-world": {
+   "file": "the-world.svg",
+   "alt": "The World, Major Arcana XXI. A dancing figure within a large laurel wreath, with four small emblems in the corners."
+  },
+  "ace-of-wands": {
+   "file": "ace-of-wands.svg",
+   "alt": "Ace of Wands: a hand emerging from a cloud offering a single large wand symbol."
+  },
+  "two-of-wands": {
+   "file": "two-of-wands.svg",
+   "alt": "Two of Wands: 2 wands arranged on a warm orange field."
+  },
+  "three-of-wands": {
+   "file": "three-of-wands.svg",
+   "alt": "Three of Wands: 3 wands arranged on a warm orange field."
+  },
+  "four-of-wands": {
+   "file": "four-of-wands.svg",
+   "alt": "Four of Wands: 4 wands arranged on a warm orange field."
+  },
+  "five-of-wands": {
+   "file": "five-of-wands.svg",
+   "alt": "Five of Wands: 5 wands arranged on a warm orange field."
+  },
+  "six-of-wands": {
+   "file": "six-of-wands.svg",
+   "alt": "Six of Wands: 6 wands arranged on a warm orange field."
+  },
+  "seven-of-wands": {
+   "file": "seven-of-wands.svg",
+   "alt": "Seven of Wands: 7 wands arranged on a warm orange field."
+  },
+  "eight-of-wands": {
+   "file": "eight-of-wands.svg",
+   "alt": "Eight of Wands: 8 wands arranged on a warm orange field."
+  },
+  "nine-of-wands": {
+   "file": "nine-of-wands.svg",
+   "alt": "Nine of Wands: 9 wands arranged on a warm orange field."
+  },
+  "ten-of-wands": {
+   "file": "ten-of-wands.svg",
+   "alt": "Ten of Wands: 10 wands arranged on a warm orange field."
+  },
+  "page-of-wands": {
+   "file": "page-of-wands.svg",
+   "alt": "Page of Wands: a stylized page figure wearing a crown or cap and holding the emblem of wands."
+  },
+  "knight-of-wands": {
+   "file": "knight-of-wands.svg",
+   "alt": "Knight of Wands: a stylized knight figure wearing a crown or cap and holding the emblem of wands."
+  },
+  "queen-of-wands": {
+   "file": "queen-of-wands.svg",
+   "alt": "Queen of Wands: a stylized queen figure wearing a crown or cap and holding the emblem of wands."
+  },
+  "king-of-wands": {
+   "file": "king-of-wands.svg",
+   "alt": "King of Wands: a stylized king figure wearing a crown or cap and holding the emblem of wands."
+  },
+  "ace-of-cups": {
+   "file": "ace-of-cups.svg",
+   "alt": "Ace of Cups: a hand emerging from a cloud offering a single large cup symbol."
+  },
+  "two-of-cups": {
+   "file": "two-of-cups.svg",
+   "alt": "Two of Cups: 2 cups arranged on a teal field."
+  },
+  "three-of-cups": {
+   "file": "three-of-cups.svg",
+   "alt": "Three of Cups: 3 cups arranged on a teal field."
+  },
+  "four-of-cups": {
+   "file": "four-of-cups.svg",
+   "alt": "Four of Cups: 4 cups arranged on a teal field."
+  },
+  "five-of-cups": {
+   "file": "five-of-cups.svg",
+   "alt": "Five of Cups: 5 cups arranged on a teal field."
+  },
+  "six-of-cups": {
+   "file": "six-of-cups.svg",
+   "alt": "Six of Cups: 6 cups arranged on a teal field."
+  },
+  "seven-of-cups": {
+   "file": "seven-of-cups.svg",
+   "alt": "Seven of Cups: 7 cups arranged on a teal field."
+  },
+  "eight-of-cups": {
+   "file": "eight-of-cups.svg",
+   "alt": "Eight of Cups: 8 cups arranged on a teal field."
+  },
+  "nine-of-cups": {
+   "file": "nine-of-cups.svg",
+   "alt": "Nine of Cups: 9 cups arranged on a teal field."
+  },
+  "ten-of-cups": {
+   "file": "ten-of-cups.svg",
+   "alt": "Ten of Cups: 10 cups arranged on a teal field."
+  },
+  "page-of-cups": {
+   "file": "page-of-cups.svg",
+   "alt": "Page of Cups: a stylized page figure wearing a crown or cap and holding the emblem of cups."
+  },
+  "knight-of-cups": {
+   "file": "knight-of-cups.svg",
+   "alt": "Knight of Cups: a stylized knight figure wearing a crown or cap and holding the emblem of cups."
+  },
+  "queen-of-cups": {
+   "file": "queen-of-cups.svg",
+   "alt": "Queen of Cups: a stylized queen figure wearing a crown or cap and holding the emblem of cups."
+  },
+  "king-of-cups": {
+   "file": "king-of-cups.svg",
+   "alt": "King of Cups: a stylized king figure wearing a crown or cap and holding the emblem of cups."
+  },
+  "ace-of-swords": {
+   "file": "ace-of-swords.svg",
+   "alt": "Ace of Swords: a hand emerging from a cloud offering a single large sword symbol."
+  },
+  "two-of-swords": {
+   "file": "two-of-swords.svg",
+   "alt": "Two of Swords: 2 swords arranged on a indigo field."
+  },
+  "three-of-swords": {
+   "file": "three-of-swords.svg",
+   "alt": "Three of Swords: 3 swords arranged on a indigo field."
+  },
+  "four-of-swords": {
+   "file": "four-of-swords.svg",
+   "alt": "Four of Swords: 4 swords arranged on a indigo field."
+  },
+  "five-of-swords": {
+   "file": "five-of-swords.svg",
+   "alt": "Five of Swords: 5 swords arranged on a indigo field."
+  },
+  "six-of-swords": {
+   "file": "six-of-swords.svg",
+   "alt": "Six of Swords: 6 swords arranged on a indigo field."
+  },
+  "seven-of-swords": {
+   "file": "seven-of-swords.svg",
+   "alt": "Seven of Swords: 7 swords arranged on a indigo field."
+  },
+  "eight-of-swords": {
+   "file": "eight-of-swords.svg",
+   "alt": "Eight of Swords: 8 swords arranged on a indigo field."
+  },
+  "nine-of-swords": {
+   "file": "nine-of-swords.svg",
+   "alt": "Nine of Swords: 9 swords arranged on a indigo field."
+  },
+  "ten-of-swords": {
+   "file": "ten-of-swords.svg",
+   "alt": "Ten of Swords: 10 swords arranged on a indigo field."
+  },
+  "page-of-swords": {
+   "file": "page-of-swords.svg",
+   "alt": "Page of Swords: a stylized page figure wearing a crown or cap and holding the emblem of swords."
+  },
+  "knight-of-swords": {
+   "file": "knight-of-swords.svg",
+   "alt": "Knight of Swords: a stylized knight figure wearing a crown or cap and holding the emblem of swords."
+  },
+  "queen-of-swords": {
+   "file": "queen-of-swords.svg",
+   "alt": "Queen of Swords: a stylized queen figure wearing a crown or cap and holding the emblem of swords."
+  },
+  "king-of-swords": {
+   "file": "king-of-swords.svg",
+   "alt": "King of Swords: a stylized king figure wearing a crown or cap and holding the emblem of swords."
+  },
+  "ace-of-pentacles": {
+   "file": "ace-of-pentacles.svg",
+   "alt": "Ace of Pentacles: a hand emerging from a cloud offering a single large pentacle symbol."
+  },
+  "two-of-pentacles": {
+   "file": "two-of-pentacles.svg",
+   "alt": "Two of Pentacles: 2 pentacles arranged on a green field."
+  },
+  "three-of-pentacles": {
+   "file": "three-of-pentacles.svg",
+   "alt": "Three of Pentacles: 3 pentacles arranged on a green field."
+  },
+  "four-of-pentacles": {
+   "file": "four-of-pentacles.svg",
+   "alt": "Four of Pentacles: 4 pentacles arranged on a green field."
+  },
+  "five-of-pentacles": {
+   "file": "five-of-pentacles.svg",
+   "alt": "Five of Pentacles: 5 pentacles arranged on a green field."
+  },
+  "six-of-pentacles": {
+   "file": "six-of-pentacles.svg",
+   "alt": "Six of Pentacles: 6 pentacles arranged on a green field."
+  },
+  "seven-of-pentacles": {
+   "file": "seven-of-pentacles.svg",
+   "alt": "Seven of Pentacles: 7 pentacles arranged on a green field."
+  },
+  "eight-of-pentacles": {
+   "file": "eight-of-pentacles.svg",
+   "alt": "Eight of Pentacles: 8 pentacles arranged on a green field."
+  },
+  "nine-of-pentacles": {
+   "file": "nine-of-pentacles.svg",
+   "alt": "Nine of Pentacles: 9 pentacles arranged on a green field."
+  },
+  "ten-of-pentacles": {
+   "file": "ten-of-pentacles.svg",
+   "alt": "Ten of Pentacles: 10 pentacles arranged on a green field."
+  },
+  "page-of-pentacles": {
+   "file": "page-of-pentacles.svg",
+   "alt": "Page of Pentacles: a stylized page figure wearing a crown or cap and holding the emblem of pentacles."
+  },
+  "knight-of-pentacles": {
+   "file": "knight-of-pentacles.svg",
+   "alt": "Knight of Pentacles: a stylized knight figure wearing a crown or cap and holding the emblem of pentacles."
+  },
+  "queen-of-pentacles": {
+   "file": "queen-of-pentacles.svg",
+   "alt": "Queen of Pentacles: a stylized queen figure wearing a crown or cap and holding the emblem of pentacles."
+  },
+  "king-of-pentacles": {
+   "file": "king-of-pentacles.svg",
+   "alt": "King of Pentacles: a stylized king figure wearing a crown or cap and holding the emblem of pentacles."
+  }
+ },
+ "back": {
+  "file": "back.svg",
+  "alt": "Card back: a golden star burst on deep violet"
+ },
+ "sha256": {
+  "the-fool.svg": "4780dd6f62b565b88e6daea34c646962e71bab16f97e8d215a6478b467b97391",
+  "the-magician.svg": "a8a8b887ff63c3e6a9dd44835a310690a627d825b3768776ff986a8a5dc6d57a",
+  "the-high-priestess.svg": "f86c3462fe74c232ecc586b28e52d7fe131a2d9db0662c1aa437243ad61d189a",
+  "the-empress.svg": "0fcaa3ff689b7bdb63d9bded6973b52499962801ebce35ca7d652926a6afe5c3",
+  "the-emperor.svg": "461417fef43609eb87bceae6457e6fc9642f20a8de25b4da34d052b759840d80",
+  "the-hierophant.svg": "1a16f622ab14f6424882a6c9240e585447e46c97aff243124a2128c51232f053",
+  "the-lovers.svg": "23fd5c7578e330f1fab44a2627301d780ec528075317f6fe377360071b02e4fd",
+  "the-chariot.svg": "4aefd535bd25c61815dba4f7e4cc90f9c1777aa08e419c76faa396192cec5ae5",
+  "strength.svg": "c0ece3f6bce38fb5e6ac29116b796893241b1f31ae96e349f819bacbbad1f0a6",
+  "the-hermit.svg": "6a1d78920904164862355ee2e910713661678693906587a124879f8b14762a8a",
+  "wheel-of-fortune.svg": "0f255f59ae0c05262a42ca291d0c301d89fe5e21495d3f7f81e05b42bb5fb015",
+  "justice.svg": "92cd0333653d962b89b79df43092fe87c22682bf35990c9c7a4b7c6841d4638b",
+  "the-hanged-man.svg": "9c9f608ba81a74899625c3e8e205f36226e721ed7c31fe6771c1b224c2a73358",
+  "death.svg": "20054b98addb99fe2a0b460e65c96cb6abbc7bc63e8c43309a62f7f32363ee1b",
+  "temperance.svg": "2aec67553fb2cb5d03cbbca7f3497bec9cbe549ff1106505969cc751b35948c1",
+  "the-devil.svg": "0ae4af71212255ab48da019faf20ed9e60105182ea92a74f8809be86231e9d1b",
+  "the-tower.svg": "ab03dc5c10c75e58e283b561acf685dfb82e0fcd5f05492763ab41fe97e5ff00",
+  "the-star.svg": "6d9cb360c1c5e1d5c224bcd842d5fcb77d6bd5472e7d8dc4d7cf39f05ea7142f",
+  "the-moon.svg": "4e417de517fbdf76d33679ab68225ac9a3798e40d3bd2e2e963701b5065521a4",
+  "the-sun.svg": "c6bbf7b9ec81bfba210d86fb22f6142add77f4eebc9d9a490626074d4ae78ad1",
+  "judgement.svg": "e7f9ce0bc98333a58e7faa77a7144889ddd91ccd633f66972ede89160f33dd59",
+  "the-world.svg": "db5092b2cf9e0d88b6a85f32ff95bd321d534a390ee14d8c12bc22abb8bbc3d5",
+  "ace-of-wands.svg": "79f681611ea45961b887e2d39e4ec1a8126e0d5da687a32de7e7f54b042c7cf6",
+  "two-of-wands.svg": "a121d5783bffa6f1039c6fea0161249908935ea86fc3817cd953f85967341842",
+  "three-of-wands.svg": "128809bbba83d475e58a3ea19ad2fb92715cd2fe115af48b4b6ed7007369c553",
+  "four-of-wands.svg": "a3c85241578ac24e6d9c635a694779f6a3f0bcf099a53430f51a5d8ff25e7275",
+  "five-of-wands.svg": "4a82150eae5b65e0d4d4d4ce83ac57784cf4c4d559d014225782fdb8245a7777",
+  "six-of-wands.svg": "4acb0cf8b6f7ab101ee60cffdce56b5a1e082bb81822dd340c7a91257b2c1ad2",
+  "seven-of-wands.svg": "982ddb2d71e4a83f4d6ca510d8cb6dbed401a0c91eae55c303adde5c7c225c04",
+  "eight-of-wands.svg": "f8f5d54727aecf34970c40b7907bd56c4000125b28cc5e4fb645cfec4da45fb0",
+  "nine-of-wands.svg": "ce5fe9679cb046f218aafe50573a26cd410510ed3da0a5a40e0b0c4ebe61c5b2",
+  "ten-of-wands.svg": "9eacb086fb4a4e2017b85a127c208faba90a99046fa76d9371c18f19e6180670",
+  "page-of-wands.svg": "d95036b03be282ce3c664839a7b4ef85063691d9eec53e43d948e2239a32ce43",
+  "knight-of-wands.svg": "7f4695ef12cc8d6fe02f723408fe311aeb1ded8d7a175b56d6a69d1e70a8d59f",
+  "queen-of-wands.svg": "533df7223a63ee16d126942b52b9754afb719263510fe847a79a08208271680b",
+  "king-of-wands.svg": "42405cfe98ab42ad7212ac400661ca48b8ded1c8fbf56de04bfe8a7e4c4461b4",
+  "ace-of-cups.svg": "6f5b94e1815e1c2e64f3b63b2f896e1e0f55c15b7e7f71445f206eab37125255",
+  "two-of-cups.svg": "12575e9f45b814f67f7a7ca72eb5aea332f85637744f156360910d1fce5db0f8",
+  "three-of-cups.svg": "45403eabf326eae458272a56fedbf00fccaae002463c77319f4d13fd43fde511",
+  "four-of-cups.svg": "6e2d9a1bf071b46cb3682fb543e97fc04754b6ca13ddc0fc05bc1264e3f29c32",
+  "five-of-cups.svg": "99370d7f5ef2a886affacf1d88b8d6e0b9b38425d88259a6e6a7b2d82acb9c57",
+  "six-of-cups.svg": "09f10fb19fcc5de3210b57f4e47a2ea8bc8791db7c1e9e282e1487f11df02a14",
+  "seven-of-cups.svg": "8e5e49057c009b41032bb883545e142e8bb3134e819026a9585a470a88cdc113",
+  "eight-of-cups.svg": "ab2af12f616c6e9b09449c3eab7f38231313234d416606285ff752b9c4ecac8b",
+  "nine-of-cups.svg": "d1cdff34e1a1a8de0656aabbee7b7abb7ea2988a5b818404fa4f7e212283ddb1",
+  "ten-of-cups.svg": "62a03180fbb62b48591aea82d4fe3024d1f3d0702a1c05d9ea116d3f15d8ddcb",
+  "page-of-cups.svg": "3fb3361f07a69bc831d50d75e95cb9a474d7cdb4f14ec9e967d5e89bd2f604c7",
+  "knight-of-cups.svg": "b1cc5592a0c7f8027dd342c48c9513be5c66b6aa92f8a2868ea163a5f38736ca",
+  "queen-of-cups.svg": "db7091f7bebb2c09e42b72fbdefeb1fcd5a39cf4d91c9a3c09e8ea8d8a980d62",
+  "king-of-cups.svg": "f61828a02a1e4b7933d61fb1cd62f1362f6bf72353e5ec8e744f7f19b6a56c29",
+  "ace-of-swords.svg": "584b7cbf7580be98a390bde59c244e7b11753005a84f68850fcdc29956eeb9e9",
+  "two-of-swords.svg": "380d4b5000d2758ab9c3d9cdca35a4ae0cfc678d93d811db833a1ed9026d98c6",
+  "three-of-swords.svg": "c1264d440863709f690e2e54634f26aaf0ead803cab97314f643031a665c7638",
+  "four-of-swords.svg": "cd18e7bd70e451972f8c545cbcf83abeac6bd0094c0d9ac306d8c64d1d242bfb",
+  "five-of-swords.svg": "0f240c9b33d620264a9bc48241f94317ad1abb9a42cc84dfdea7186871a1484a",
+  "six-of-swords.svg": "f96ea85aea37458ca20b1d944b9182f6a05cc7bdc7d355afbc8b1b383f56e9b6",
+  "seven-of-swords.svg": "37edfbfba3b8dd6036408f37180aa25889620e2142caa6362dc8c6c493a3e91a",
+  "eight-of-swords.svg": "d06a7efb4a56c31bd298a6501f21807c19cc7bac7cacf31b45f4be2299228f82",
+  "nine-of-swords.svg": "8402e858d18252f752f92bd2c8089319a53850497484824c0f6d793e61999122",
+  "ten-of-swords.svg": "07f6aa7c845d81191fafc50ca5fc61367b770a3061627c526ee7f8f8be2cf6f9",
+  "page-of-swords.svg": "6fcd941ff10a51f24c40fe5c8825d6578ae1612491ba25e0df2ae6a883f25c22",
+  "knight-of-swords.svg": "4bf1919b6b5c277da43a586fdfbade8f5386eb2c24db9e3fc48e876b55f48729",
+  "queen-of-swords.svg": "a93feb1220c847b9b8257a8e8b9e6bbdbcd8f343c81f446afa2d0a5a476c5f31",
+  "king-of-swords.svg": "8bf4a2d34af746f1db8b260a32290706c282635870a9a485fa290d6d19542ed5",
+  "ace-of-pentacles.svg": "d889e91fde3e4fbd467d20635adc67f3b9bf5703548d9931734f8e4909662001",
+  "two-of-pentacles.svg": "02c283d0c740bc7cb4c2887705db33f766025f3a104e46b93877d22eecd1d22b",
+  "three-of-pentacles.svg": "0fd9f65f60fbe446611630c97bbc19b4a594ed1f9f0f46ad8f80cba8d07c788e",
+  "four-of-pentacles.svg": "4e78538b55efdb72cfa9252f18c22490f453984fec486ff715112db0ad577319",
+  "five-of-pentacles.svg": "c49aca00238f8280da0bdc56071d14cb51f5daf50f3f30724aa940e3c8e1a516",
+  "six-of-pentacles.svg": "165f55690b552b9e2e256cfac436a8b800f6f4b5ff721ce1fc348cd9ad330e96",
+  "seven-of-pentacles.svg": "a0e938dd7d02a8a1b0649ad3e006c879b43a613d1312c9c5bf015634c4253d0e",
+  "eight-of-pentacles.svg": "05de2ca0d6b8bfed65d5b63fbf9c2dfc0f57796599a6b774a4cc2c908552bbfa",
+  "nine-of-pentacles.svg": "09d1b536b32b6eb03683992866c9379193d261db6e11102c3dbc9c34ae28610b",
+  "ten-of-pentacles.svg": "d263adbee39fa762d8b4c3a6e877f6ca55dbf4320c4ea7aa60921a5075191d2c",
+  "page-of-pentacles.svg": "4647eaa1931b02242f078f75c3ecde2b9557a109131237fd30eac11986da7490",
+  "knight-of-pentacles.svg": "c6bb7e9ec4af83f371d141a6b8b75608280d58196e922f373d033a35392057fa",
+  "queen-of-pentacles.svg": "412529ebdd07554fc37e683d50091c2b9a930c882ca00e5566ba859e16300123",
+  "king-of-pentacles.svg": "8f7a51ba11a5a368a9b864283887c6089859b61522d0ab71545787079875f6da",
+  "back.svg": "7f3e1eaf5080cf0d014bbe29bdbf7ed98b91fbb0ffbf6bdee2dffe9e96e70087"
+ }
+}

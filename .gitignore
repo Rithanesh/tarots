@@ -1,0 +1,12 @@
+node_modules
+out
+release
+*.part
+*.bak-v*
+.DS_Store
+images/
+assets/decks/*explicit*/
+assets/decks/kama-sutra-miniatures/
+assets/decks/rope-and-key/
+assets/decks/sacred-union/
+assets/decks/velvet-noir/

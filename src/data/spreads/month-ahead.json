@@ -1,0 +1,10 @@
+{ "id": "month-ahead", "name": "Month Ahead", "mode": "month-ahead", "builtin": true,
+  "description": "An overall theme plus one card for each week of the coming month.", "cardCount": 5,
+  "positions": [
+    { "label": "Month theme", "description": "The overall tone of the month.", "hint": "What thread could connect the weeks?", "x": 50, "y": 15 },
+    { "label": "Week 1", "description": "The theme of the first week.", "hint": "How could you start gently?", "x": 15, "y": 65 },
+    { "label": "Week 2", "description": "The theme of the second week.", "hint": "What might build?", "x": 38, "y": 65 },
+    { "label": "Week 3", "description": "The theme of the third week.", "hint": "What might need attention?", "x": 62, "y": 65 },
+    { "label": "Week 4", "description": "The theme of the fourth week.", "hint": "What could you carry forward?", "x": 85, "y": 65 }
+  ],
+  "suggestedQuestions": ["What themes might shape my coming month?"] }

@@ -1,0 +1,50 @@
+{
+ "id": "adult-shared",
+ "name": "Shared Intimacy (18+)",
+ "mode": "adult",
+ "builtin": true,
+ "adult": true,
+ "description": "For consenting adult partners: connection, communication and playfulness.",
+ "cardCount": 5,
+ "positions": [
+  {
+   "label": "Me",
+   "description": "What I bring to our intimacy.",
+   "hint": "Warmth, nerves, curiosity?",
+   "x": 18,
+   "y": 40
+  },
+  {
+   "label": "You",
+   "description": "What my partner brings, as I perceive it.",
+   "hint": "This is my view, so ask them.",
+   "x": 82,
+   "y": 40
+  },
+  {
+   "label": "Our spark",
+   "description": "What keeps the connection alive.",
+   "hint": "What do we both enjoy?",
+   "x": 50,
+   "y": 18
+  },
+  {
+   "label": "Communication",
+   "description": "What helps us talk about wants and limits.",
+   "hint": "What would be easier to say out loud?",
+   "x": 50,
+   "y": 82
+  },
+  {
+   "label": "To explore together",
+   "description": "A shared, consensual idea to try or talk over.",
+   "hint": "Either of you can say no at any time.",
+   "x": 50,
+   "y": 50
+  }
+ ],
+ "suggestedQuestions": [
+  "How can we deepen trust and playfulness?",
+  "What should we talk about to feel closer?"
+ ]
+}

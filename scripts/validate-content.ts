@@ -1,0 +1,19 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { CardSchema, SpreadSchema } from '../shared/schemas'
+import { generateDeck } from './generate-deck'
+
+let bad = 0
+const fail = (m: string) => { console.error('FAIL', m); bad++ }
+const cards = (JSON.parse(readFileSync('src/data/cards.json', 'utf8')) as unknown[]).map((c) => CardSchema.parse(c))
+if (cards.length !== 78 || new Set(cards.map((c) => c.id)).size !== 78) fail('need 78 unique cards')
+for (const f of readdirSync('src/data/spreads')) { const r = SpreadSchema.safeParse(JSON.parse(readFileSync(`src/data/spreads/${f}`, 'utf8'))); if (!r.success) fail(`spread ${f}`) }
+const { files } = generateDeck(cards)
+if (Object.keys(files).length !== 79) fail('deck needs 78 cards + back')
+for (const c of cards) if (readFileSync(`assets/decks/arcana-original/${c.id}.svg`, 'utf8') !== files[`${c.id}.svg`]) fail(`stale deck art: ${c.id} (run npm run gen:deck)`)
+import { buildThemeDeck } from './decks/theme'
+import { artDeco, botanical } from './decks/normal'
+import { ADULT_THEMES } from './decks/adult'
+for (const t of [botanical, artDeco, ...ADULT_THEMES]) { const { files } = buildThemeDeck(t, cards); for (const [n, svg] of Object.entries(files)) if (readFileSync(`assets/decks/${t.id}/${n}`, 'utf8') !== svg) { fail(`stale ${t.id}/${n} (run npm run gen:decks)`); break } }
+const draft = cards.filter((c) => c.reviewStatus === 'draft').length
+console.log(`cards ok: 78 (${draft} draft, ${78 - draft} reviewed); spreads ok; deck art up to date`)
+process.exit(bad ? 1 : 0)

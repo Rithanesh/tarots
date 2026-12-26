@@ -1,0 +1,410 @@
+{
+ "id": "botanical-garden",
+ "name": "Botanical Garden",
+ "license": "Original design, personal use",
+ "author": "Generated procedurally for Tarot Desktop",
+ "source": "scripts/generate-extra-decks.ts",
+ "generated": true,
+ "partial": false,
+ "ext": "svg",
+ "caption": false,
+ "cards": {
+  "the-fool": {
+   "file": "the-fool.svg",
+   "alt": "The Fool, Major Arcana 0. A small traveler at the edge of a cliff beneath a bright sun, with a little dog. (Botanical Garden deck)"
+  },
+  "the-magician": {
+   "file": "the-magician.svg",
+   "alt": "The Magician, Major Arcana I. A figure with one arm raised and one pointing down, an infinity sign overhead, and four suit symbols on a table. (Botanical Garden deck)"
+  },
+  "the-high-priestess": {
+   "file": "the-high-priestess.svg",
+   "alt": "The High Priestess, Major Arcana II. A veiled figure seated between a dark and a light pillar, a crescent moon at her feet. (Botanical Garden deck)"
+  },
+  "the-empress": {
+   "file": "the-empress.svg",
+   "alt": "The Empress, Major Arcana III. A crowned figure among wheat and flowing water, with a heart-shaped symbol of Venus. (Botanical Garden deck)"
+  },
+  "the-emperor": {
+   "file": "the-emperor.svg",
+   "alt": "The Emperor, Major Arcana IV. A figure on a square stone throne, with ram-horn spirals on either side, before a bare mountain. (Botanical Garden deck)"
+  },
+  "the-hierophant": {
+   "file": "the-hierophant.svg",
+   "alt": "The Hierophant, Major Arcana V. A robed teacher between two pillars holding a three-tiered staff, with two small students kneeling below. (Botanical Garden deck)"
+  },
+  "the-lovers": {
+   "file": "the-lovers.svg",
+   "alt": "The Lovers, Major Arcana VI. Two figures standing beneath a winged angel and a bright sun, with a tree on either side. (Botanical Garden deck)"
+  },
+  "the-chariot": {
+   "file": "the-chariot.svg",
+   "alt": "The Chariot, Major Arcana VII. A figure in a chariot beneath a canopy of stars, drawn by one dark and one light sphinx. (Botanical Garden deck)"
+  },
+  "strength": {
+   "file": "strength.svg",
+   "alt": "Strength, Major Arcana VIII. A calm figure gently holding a lion, an infinity sign glowing above her head. (Botanical Garden deck)"
+  },
+  "the-hermit": {
+   "file": "the-hermit.svg",
+   "alt": "The Hermit, Major Arcana IX. A cloaked figure on a snowy peak holding a lantern that holds a six-pointed star. (Botanical Garden deck)"
+  },
+  "wheel-of-fortune": {
+   "file": "wheel-of-fortune.svg",
+   "alt": "Wheel of Fortune, Major Arcana X. A great wheel marked with symbols, circled by four small emblems in the corners. (Botanical Garden deck)"
+  },
+  "justice": {
+   "file": "justice.svg",
+   "alt": "Justice, Major Arcana XI. A figure seated between two pillars holding a pair of scales and an upright sword. (Botanical Garden deck)"
+  },
+  "the-hanged-man": {
+   "file": "the-hanged-man.svg",
+   "alt": "The Hanged Man, Major Arcana XII. A calm figure hanging upside down from a living tree, a glowing halo around the head. (Botanical Garden deck)"
+  },
+  "death": {
+   "file": "death.svg",
+   "alt": "Death, Major Arcana XIII. A sun rising between two towers over a river, a flowering branch in the foreground. (Botanical Garden deck)"
+  },
+  "temperance": {
+   "file": "temperance.svg",
+   "alt": "Temperance, Major Arcana XIV. An angel pouring water between two cups, one foot on land and one in a pool, a path leading toward a distant sun. (Botanical Garden deck)"
+  },
+  "the-devil": {
+   "file": "the-devil.svg",
+   "alt": "The Devil, Major Arcana XV. A horned figure on a pedestal above two loosely chained companions, an inverted star overhead. (Botanical Garden deck)"
+  },
+  "the-tower": {
+   "file": "the-tower.svg",
+   "alt": "The Tower, Major Arcana XVI. A tall tower struck by lightning, its crown falling away amid sparks, two small figures tumbling. (Botanical Garden deck)"
+  },
+  "the-star": {
+   "file": "the-star.svg",
+   "alt": "The Star, Major Arcana XVII. A large eight-pointed star with seven smaller stars above a kneeling figure pouring water onto land and into a pool. (Botanical Garden deck)"
+  },
+  "the-moon": {
+   "file": "the-moon.svg",
+   "alt": "The Moon, Major Arcana XVIII. A large moon above a winding path between two towers, a dog and a wolf howling, a crayfish rising from a pool. (Botanical Garden deck)"
+  },
+  "the-sun": {
+   "file": "the-sun.svg",
+   "alt": "The Sun, Major Arcana XIX. A large radiant sun with alternating straight and wavy rays, sunflowers along a wall below. (Botanical Garden deck)"
+  },
+  "judgement": {
+   "file": "judgement.svg",
+   "alt": "Judgement, Major Arcana XX. An angel sounding a long trumpet above clouds, with figures below raising their arms toward it. (Botanical Garden deck)"
+  },
+  "the-world": {
+   "file": "the-world.svg",
+   "alt": "The World, Major Arcana XXI. A dancing figure within a large laurel wreath, with four small emblems in the corners. (Botanical Garden deck)"
+  },
+  "ace-of-wands": {
+   "file": "ace-of-wands.svg",
+   "alt": "Ace of Wands: a hand from a cloud offering one large wands emblem. (Botanical Garden deck)"
+  },
+  "two-of-wands": {
+   "file": "two-of-wands.svg",
+   "alt": "Two of Wands: 2 wands emblems. (Botanical Garden deck)"
+  },
+  "three-of-wands": {
+   "file": "three-of-wands.svg",
+   "alt": "Three of Wands: 3 wands emblems. (Botanical Garden deck)"
+  },
+  "four-of-wands": {
+   "file": "four-of-wands.svg",
+   "alt": "Four of Wands: 4 wands emblems. (Botanical Garden deck)"
+  },
+  "five-of-wands": {
+   "file": "five-of-wands.svg",
+   "alt": "Five of Wands: 5 wands emblems. (Botanical Garden deck)"
+  },
+  "six-of-wands": {
+   "file": "six-of-wands.svg",
+   "alt": "Six of Wands: 6 wands emblems. (Botanical Garden deck)"
+  },
+  "seven-of-wands": {
+   "file": "seven-of-wands.svg",
+   "alt": "Seven of Wands: 7 wands emblems. (Botanical Garden deck)"
+  },
+  "eight-of-wands": {
+   "file": "eight-of-wands.svg",
+   "alt": "Eight of Wands: 8 wands emblems. (Botanical Garden deck)"
+  },
+  "nine-of-wands": {
+   "file": "nine-of-wands.svg",
+   "alt": "Nine of Wands: 9 wands emblems. (Botanical Garden deck)"
+  },
+  "ten-of-wands": {
+   "file": "ten-of-wands.svg",
+   "alt": "Ten of Wands: 10 wands emblems. (Botanical Garden deck)"
+  },
+  "page-of-wands": {
+   "file": "page-of-wands.svg",
+   "alt": "Page of Wands: a stylized page holding the emblem of wands. (Botanical Garden deck)"
+  },
+  "knight-of-wands": {
+   "file": "knight-of-wands.svg",
+   "alt": "Knight of Wands: a stylized knight holding the emblem of wands. (Botanical Garden deck)"
+  },
+  "queen-of-wands": {
+   "file": "queen-of-wands.svg",
+   "alt": "Queen of Wands: a stylized queen holding the emblem of wands. (Botanical Garden deck)"
+  },
+  "king-of-wands": {
+   "file": "king-of-wands.svg",
+   "alt": "King of Wands: a stylized king holding the emblem of wands. (Botanical Garden deck)"
+  },
+  "ace-of-cups": {
+   "file": "ace-of-cups.svg",
+   "alt": "Ace of Cups: a hand from a cloud offering one large cups emblem. (Botanical Garden deck)"
+  },
+  "two-of-cups": {
+   "file": "two-of-cups.svg",
+   "alt": "Two of Cups: 2 cups emblems. (Botanical Garden deck)"
+  },
+  "three-of-cups": {
+   "file": "three-of-cups.svg",
+   "alt": "Three of Cups: 3 cups emblems. (Botanical Garden deck)"
+  },
+  "four-of-cups": {
+   "file": "four-of-cups.svg",
+   "alt": "Four of Cups: 4 cups emblems. (Botanical Garden deck)"
+  },
+  "five-of-cups": {
+   "file": "five-of-cups.svg",
+   "alt": "Five of Cups: 5 cups emblems. (Botanical Garden deck)"
+  },
+  "six-of-cups": {
+   "file": "six-of-cups.svg",
+   "alt": "Six of Cups: 6 cups emblems. (Botanical Garden deck)"
+  },
+  "seven-of-cups": {
+   "file": "seven-of-cups.svg",
+   "alt": "Seven of Cups: 7 cups emblems. (Botanical Garden deck)"
+  },
+  "eight-of-cups": {
+   "file": "eight-of-cups.svg",
+   "alt": "Eight of Cups: 8 cups emblems. (Botanical Garden deck)"
+  },
+  "nine-of-cups": {
+   "file": "nine-of-cups.svg",
+   "alt": "Nine of Cups: 9 cups emblems. (Botanical Garden deck)"
+  },
+  "ten-of-cups": {
+   "file": "ten-of-cups.svg",
+   "alt": "Ten of Cups: 10 cups emblems. (Botanical Garden deck)"
+  },
+  "page-of-cups": {
+   "file": "page-of-cups.svg",
+   "alt": "Page of Cups: a stylized page holding the emblem of cups. (Botanical Garden deck)"
+  },
+  "knight-of-cups": {
+   "file": "knight-of-cups.svg",
+   "alt": "Knight of Cups: a stylized knight holding the emblem of cups. (Botanical Garden deck)"
+  },
+  "queen-of-cups": {
+   "file": "queen-of-cups.svg",
+   "alt": "Queen of Cups: a stylized queen holding the emblem of cups. (Botanical Garden deck)"
+  },
+  "king-of-cups": {
+   "file": "king-of-cups.svg",
+   "alt": "King of Cups: a stylized king holding the emblem of cups. (Botanical Garden deck)"
+  },
+  "ace-of-swords": {
+   "file": "ace-of-swords.svg",
+   "alt": "Ace of Swords: a hand from a cloud offering one large swords emblem. (Botanical Garden deck)"
+  },
+  "two-of-swords": {
+   "file": "two-of-swords.svg",
+   "alt": "Two of Swords: 2 swords emblems. (Botanical Garden deck)"
+  },
+  "three-of-swords": {
+   "file": "three-of-swords.svg",
+   "alt": "Three of Swords: 3 swords emblems. (Botanical Garden deck)"
+  },
+  "four-of-swords": {
+   "file": "four-of-swords.svg",
+   "alt": "Four of Swords: 4 swords emblems. (Botanical Garden deck)"
+  },
+  "five-of-swords": {
+   "file": "five-of-swords.svg",
+   "alt": "Five of Swords: 5 swords emblems. (Botanical Garden deck)"
+  },
+  "six-of-swords": {
+   "file": "six-of-swords.svg",
+   "alt": "Six of Swords: 6 swords emblems. (Botanical Garden deck)"
+  },
+  "seven-of-swords": {
+   "file": "seven-of-swords.svg",
+   "alt": "Seven of Swords: 7 swords emblems. (Botanical Garden deck)"
+  },
+  "eight-of-swords": {
+   "file": "eight-of-swords.svg",
+   "alt": "Eight of Swords: 8 swords emblems. (Botanical Garden deck)"
+  },
+  "nine-of-swords": {
+   "file": "nine-of-swords.svg",
+   "alt": "Nine of Swords: 9 swords emblems. (Botanical Garden deck)"
+  },
+  "ten-of-swords": {
+   "file": "ten-of-swords.svg",
+   "alt": "Ten of Swords: 10 swords emblems. (Botanical Garden deck)"
+  },
+  "page-of-swords": {
+   "file": "page-of-swords.svg",
+   "alt": "Page of Swords: a stylized page holding the emblem of swords. (Botanical Garden deck)"
+  },
+  "knight-of-swords": {
+   "file": "knight-of-swords.svg",
+   "alt": "Knight of Swords: a stylized knight holding the emblem of swords. (Botanical Garden deck)"
+  },
+  "queen-of-swords": {
+   "file": "queen-of-swords.svg",
+   "alt": "Queen of Swords: a stylized queen holding the emblem of swords. (Botanical Garden deck)"
+  },
+  "king-of-swords": {
+   "file": "king-of-swords.svg",
+   "alt": "King of Swords: a stylized king holding the emblem of swords. (Botanical Garden deck)"
+  },
+  "ace-of-pentacles": {
+   "file": "ace-of-pentacles.svg",
+   "alt": "Ace of Pentacles: a hand from a cloud offering one large pentacles emblem. (Botanical Garden deck)"
+  },
+  "two-of-pentacles": {
+   "file": "two-of-pentacles.svg",
+   "alt": "Two of Pentacles: 2 pentacles emblems. (Botanical Garden deck)"
+  },
+  "three-of-pentacles": {
+   "file": "three-of-pentacles.svg",
+   "alt": "Three of Pentacles: 3 pentacles emblems. (Botanical Garden deck)"
+  },
+  "four-of-pentacles": {
+   "file": "four-of-pentacles.svg",
+   "alt": "Four of Pentacles: 4 pentacles emblems. (Botanical Garden deck)"
+  },
+  "five-of-pentacles": {
+   "file": "five-of-pentacles.svg",
+   "alt": "Five of Pentacles: 5 pentacles emblems. (Botanical Garden deck)"
+  },
+  "six-of-pentacles": {
+   "file": "six-of-pentacles.svg",
+   "alt": "Six of Pentacles: 6 pentacles emblems. (Botanical Garden deck)"
+  },
+  "seven-of-pentacles": {
+   "file": "seven-of-pentacles.svg",
+   "alt": "Seven of Pentacles: 7 pentacles emblems. (Botanical Garden deck)"
+  },
+  "eight-of-pentacles": {
+   "file": "eight-of-pentacles.svg",
+   "alt": "Eight of Pentacles: 8 pentacles emblems. (Botanical Garden deck)"
+  },
+  "nine-of-pentacles": {
+   "file": "nine-of-pentacles.svg",
+   "alt": "Nine of Pentacles: 9 pentacles emblems. (Botanical Garden deck)"
+  },
+  "ten-of-pentacles": {
+   "file": "ten-of-pentacles.svg",
+   "alt": "Ten of Pentacles: 10 pentacles emblems. (Botanical Garden deck)"
+  },
+  "page-of-pentacles": {
+   "file": "page-of-pentacles.svg",
+   "alt": "Page of Pentacles: a stylized page holding the emblem of pentacles. (Botanical Garden deck)"
+  },
+  "knight-of-pentacles": {
+   "file": "knight-of-pentacles.svg",
+   "alt": "Knight of Pentacles: a stylized knight holding the emblem of pentacles. (Botanical Garden deck)"
+  },
+  "queen-of-pentacles": {
+   "file": "queen-of-pentacles.svg",
+   "alt": "Queen of Pentacles: a stylized queen holding the emblem of pentacles. (Botanical Garden deck)"
+  },
+  "king-of-pentacles": {
+   "file": "king-of-pentacles.svg",
+   "alt": "King of Pentacles: a stylized king holding the emblem of pentacles. (Botanical Garden deck)"
+  }
+ },
+ "back": {
+  "file": "back.svg",
+  "alt": "Card back of the Botanical Garden deck"
+ },
+ "sha256": {
+  "the-fool.svg": "00fe1fc6a0d078d7a49d6a5ddb77b86c8d6602685ce0e7be7dbeb5cfea29d213",
+  "the-magician.svg": "6e5d2b6bfdce0cd95b4a41792dab8f308fbf737c31655e0f01f1301cb699738f",
+  "the-high-priestess.svg": "d03520e1d96148114535a65d0284c51feb8cde89cffe270281e42eb12df1327f",
+  "the-empress.svg": "12532962992da00c58ac1c85be642ce39e0c151a729bb69aa0be207403be88a7",
+  "the-emperor.svg": "3f2bbf5a09e371001bd36b0cd38a40092dd6ea36675de928d71247f29dfa854b",
+  "the-hierophant.svg": "b809fef5f53e16c807120f66eddbd1c612f1bdfc4c3cce36cc324f1de004322a",
+  "the-lovers.svg": "ffe892660a8bdae15fd30902f4029fb0a7da723dbcb7fe0c0799ae71c25a1b6d",
+  "the-chariot.svg": "32f4f1a2a824f41bffd9807cd75d2ba3b6ed891a30f9d8ad91d3648464b924cc",
+  "strength.svg": "4f45b8e5f2b1651a21e7b76742f480b3914f3e683d75e7b630dfaf9b69d012f9",
+  "the-hermit.svg": "52db8e0b4640c311bb19961b00e4547c6af79f2599f03169fcfec353a74c32f1",
+  "wheel-of-fortune.svg": "87e78ab67cbcd9f75d2f99b4dc1c329e4079f0141c160b89aa9ea8f44fc4568e",
+  "justice.svg": "e5ccba4563dffbeb5b74cc15a6ab1145767dddffaca77974c2f74e56e045a3d8",
+  "the-hanged-man.svg": "4c734ef0b0bc38fef3319fd528069e12d7f75f49775e0f5974c36d65df8f4532",
+  "death.svg": "b4e27c3f17752de983a385104ca78823e18df5f03cc7ad16b166f22270d84973",
+  "temperance.svg": "bf8c96b30f96497b9dff8aad4d980f6a8de29c85d15a778512fc5432581a01f6",
+  "the-devil.svg": "6d8d82c5317503c20ba4668ea532169ee9f45207d733f0f62edbcc7d3e0b440a",
+  "the-tower.svg": "bc9fa17834b6404bda77933e82bc9b971ad0e61e7a9f841c706fae09566d1762",
+  "the-star.svg": "a7fa7ce97afce6515b1d7ef7ac717d5258a6b69414aa7a0959ec3a1999a9f030",
+  "the-moon.svg": "5df3f538c4aa329e1045c35243e3b5c553dff847ab35ca1e7a8d21ab7d012a06",
+  "the-sun.svg": "bc3be8b36482dffe76b1d187c5e67231fbff341c0add4a49ef8bfdd52539d962",
+  "judgement.svg": "d18eff220018025efbbc06fcfba23abbe3c3b5d7109fce4737313e5743762151",
+  "the-world.svg": "25df9cf40d625bc99f8f15ada2a5cdbd0dd2d19a2b145f04bc4c0bcd4ece3b49",
+  "ace-of-wands.svg": "feba5ef664512d7eacd78abe5215237014a9e47265514267a604defef2299bd7",
+  "two-of-wands.svg": "185a707c2df78bc154c683aab557bdc50393cb4ec7a7e0183ba705944855a3f6",
+  "three-of-wands.svg": "0d2d6a2be0ce01630ba52fa66a336fb57279021bf69cb49763b37a8dfd72dbbf",
+  "four-of-wands.svg": "ecff9ae6c12b91c27781b3a25e2931b572cf5bce2219d79f60cdc3c2e88df032",
+  "five-of-wands.svg": "9ac563469e688ef4370711c1245001dcc5832c46150f80702c31898838effc03",
+  "six-of-wands.svg": "406c0a65ec81803ebc5f09367d8b208c70a17be19eb3d421b2e2a97dfe2f420a",
+  "seven-of-wands.svg": "cae78fbdabdb869e9c37a486cdf8578373bc014afb601c2e5032343a97302fc6",
+  "eight-of-wands.svg": "24190fe9f42c871e796f857529cc8b689a1d95ef1bbadab5dea314301d403168",
+  "nine-of-wands.svg": "a0212d0c91861d79c9ec0b53b736eca4bb6ba30df6347f32b18c6a0ba7d1c09a",
+  "ten-of-wands.svg": "ebcd7136737b5c0fe8b1c2e673b0404596d610aea07af2293928fafd87d2e0bd",
+  "page-of-wands.svg": "6ad1ed1c0f38004f3725e35021251ecd6e944ceaacafd34f40e07a0146238453",
+  "knight-of-wands.svg": "ecff2d1aefcef2ad5f8504ffb668d2a256c54ac863dd6e10fcd819b0d4d77931",
+  "queen-of-wands.svg": "08b26d73a0ff1ed957d7b89fdb15a76fa56b1e84ddbf18464e8bf298e1f1d0bd",
+  "king-of-wands.svg": "1590c11c3ac27096b057362a04d71c9cf9e6608b1a48abff3d265ccc88d0fcca",
+  "ace-of-cups.svg": "2ddecb37790f6473385b3e1e33e0bfb5ddefceaf362a7f204177b7ec1e681d0b",
+  "two-of-cups.svg": "90c0d876537c8b4d0d15dd1027726b7c1021cf4f942f4d9af4dd2646771f3dd4",
+  "three-of-cups.svg": "d74361491cd827832293777f3f1f4bd680d386c63916c0fedd3bbc0f589931ca",
+  "four-of-cups.svg": "b483d29a1918e1a663965701b9b8f32eb2ef81d0e3569b35d74e101e73581ce2",
+  "five-of-cups.svg": "c81f5371b7447081775ab8262ba6d638854825b2bbf938a653b632a3eeaac887",
+  "six-of-cups.svg": "b886232a32de7a771269bf50e3de292d6d17e06f704cda1ad7ab5f4c25a47360",
+  "seven-of-cups.svg": "e50b346cc8ae65ff6da7eac8d0e91b2aff39c047ffe76ccf7f02c4b446486374",
+  "eight-of-cups.svg": "7c76057362c2cec1db7d38397e6e6761ba14db89181464a09e1d6cc8a355ab87",
+  "nine-of-cups.svg": "8c57ebf404c527b9af35713c4e1b25fe438f0bed6ccd4970056b6ab5fb3b4998",
+  "ten-of-cups.svg": "b9c5b277ba9ad486e1e1765d0d04a3868954ad637fb4e2a860b3356a4a83f268",
+  "page-of-cups.svg": "4bd46ed86f4c26e019e150f420f634e3a029585fa7f1d274ddc0632a13e9e2ef",
+  "knight-of-cups.svg": "019fa57c7ae774dfdc77ce2078784524230f2bc86524548cb7394a01bb7af34b",
+  "queen-of-cups.svg": "0528fb17c672ec47ddfb8c621e11c3ff292787d8dfe8e2319e42cadd1691e045",
+  "king-of-cups.svg": "77311409b9e8dcbe0cf5e90fd375a8ab1a5ef3b51181dffc676d544f476e9d5d",
+  "ace-of-swords.svg": "3cee773cd24f7a8d547ca9e4bed1538ca2cd89647f92fbfb0025cc65b5fc535c",
+  "two-of-swords.svg": "c0fd3273b11a2af9743610ea801e9ebe6e4d7b4651f6da9b766077c36d835e93",
+  "three-of-swords.svg": "42dc7e0998f11f803373ab1e1b9fc02e1cb0f952b9e0664a46cd96326497f887",
+  "four-of-swords.svg": "36f4c98b5bacadb31147c91233212c8bbb90d221c214d69c5ac7207ff54d9c5d",
+  "five-of-swords.svg": "c9e174a361614efc40712255992ef720b07ef6868932553a262056fbf84cbadb",
+  "six-of-swords.svg": "7fab9c2a069fda94790f6c4ff95994da07adfe4cceddf9dadfe2a2989f2f5540",
+  "seven-of-swords.svg": "aeae7eef1cd2f34395509751318018025be06f49cdcea66391693d58a22f2775",
+  "eight-of-swords.svg": "9b3b577c6f259ecfa088b424d57f5ed5621218be866bb9c6cf53ebb228231dca",
+  "nine-of-swords.svg": "99fe02b960a2f84524f2a42dacc7e3887c32579440426a56cd0ba7c0181d7dc9",
+  "ten-of-swords.svg": "18441d1754f4aa82a301f5d9bb9aaf55871e6ccdcb74182feb2ba6c3892842c5",
+  "page-of-swords.svg": "d3000833a790deab4770744bd427c6413f52b56761853c94e11f2c9e4ce3b192",
+  "knight-of-swords.svg": "304ef0f23d280c7f84e45d63ab15b72a7c3cbff7b95d1a47f0e51a6cd2651bae",
+  "queen-of-swords.svg": "198e7a825d56d05cd5ff24530213ac7aca22750afa77d862c1de4d569b72d352",
+  "king-of-swords.svg": "232403105dba7c2bb8dbb97e747d4dac2d1a0aff68f27dc92052f28eef99d37d",
+  "ace-of-pentacles.svg": "dacfa16ec38d19bdeb7086bf035657c6bbb649e8db0847586583c6a69dfa666e",
+  "two-of-pentacles.svg": "661b67380e53e22286316c0d6fef8c10fea70121cbd52f03a486b56c3c760d05",
+  "three-of-pentacles.svg": "274fa40c2dff009678d3676bd6399d2543101e9395a694662d17d314b58cb7de",
+  "four-of-pentacles.svg": "a44df7349a5c4e621b3d3f8bd782a268411bbb79da2ae09038fea8d817bb0307",
+  "five-of-pentacles.svg": "cc0483b8d9cc3a73ff710c900cf3d05ab3b9adec7a4b29729cb90a07a03367d2",
+  "six-of-pentacles.svg": "146f51530b4b486e272b55ff100269b35c5fb3b732cbc487310e2c5094b932ad",
+  "seven-of-pentacles.svg": "9f3d7bd6d7e630d1cfea1ed5eb6457f25d563d4f57c26ee1ea63c482fd1664a7",
+  "eight-of-pentacles.svg": "65d5475650716c4c4011d5dcacf51277503f83dd604c3ea5d2dc47d542b7ce91",
+  "nine-of-pentacles.svg": "08ad55e7d9195fe0b173f5aa94ceb33a81f4051a500bfa61f7cb0cb003e52c96",
+  "ten-of-pentacles.svg": "8a6fb118e6fa2c2af620090061f2bad2c466f2a282410ea90ab058e2d61d45bc",
+  "page-of-pentacles.svg": "f1418926a51cc6cdba74ab279a088cac46e7bdbd091e5f75b6ba1ed0b79ee405",
+  "knight-of-pentacles.svg": "9f753426574a08125b33ef9bb090993ac73b5e2856085d262dcaa00b60bbe6c2",
+  "queen-of-pentacles.svg": "f708ad3919cccaa6a30c8c1d779416d6f5929dbee2174e51a2470e47b5248305",
+  "king-of-pentacles.svg": "ce75654287acba73cef6388f8fada9ba1203899cfaca7ad3f2bafd1d7adb348c",
+  "back.svg": "93e1fdb859e34230f7fa827e1e645c58d1969c97d0d085b940972974afc334a9"
+ }
+}

@@ -1,0 +1,4 @@
+{ "id": "yes-no", "name": "Yes / No", "mode": "yes-no", "builtin": true,
+  "description": "A single card gives a tendency with reasoning, not a verdict.", "cardCount": 1,
+  "positions": [{ "label": "The tendency", "description": "The way this card leans on your question.", "hint": "Treat the tendency as a prompt for thought, not an answer.", "x": 50, "y": 50 }],
+  "suggestedQuestions": ["Is this a good time to start something new?", "Should I reach out to someone I have lost touch with?"] }

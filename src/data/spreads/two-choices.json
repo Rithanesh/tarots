@@ -1,0 +1,10 @@
+{ "id": "two-choices", "name": "Two Choices", "mode": "two-choices", "builtin": true,
+  "description": "Compare two paths side by side, plus where you stand now.", "cardCount": 5,
+  "positions": [
+    { "label": "Where you are", "description": "The situation as it stands now.", "hint": "What is true before you choose?", "x": 50, "y": 15 },
+    { "label": "Choice A: the path", "description": "What choosing A would feel like day to day.", "hint": "Does this path suit your values?", "x": 22, "y": 45 },
+    { "label": "Choice A: the outcome", "description": "The themes that might follow from A.", "hint": "What do you gain, and what do you give up?", "x": 22, "y": 82 },
+    { "label": "Choice B: the path", "description": "What choosing B would feel like day to day.", "hint": "Does this path suit your values?", "x": 78, "y": 45 },
+    { "label": "Choice B: the outcome", "description": "The themes that might follow from B.", "hint": "What do you gain, and what do you give up?", "x": 78, "y": 82 }
+  ],
+  "suggestedQuestions": ["Should I take the new job or stay where I am?", "Which direction fits me better right now?"] }

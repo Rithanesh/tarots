@@ -1,0 +1,5 @@
+[
+  { "id": "light-example", "name": "Light tier (1-2B): add your own URL + SHA-256", "tier": "light", "fileName": "light-example.gguf", "url": null, "sha256": null, "sizeBytes": null, "license": "check the model card" },
+  { "id": "standard-example", "name": "Standard tier (3-4B): add your own URL + SHA-256", "tier": "standard", "fileName": "standard-example.gguf", "url": null, "sha256": null, "sizeBytes": null, "license": "check the model card" },
+  { "id": "advanced-example", "name": "Advanced tier (7-8B): add your own URL + SHA-256", "tier": "advanced", "fileName": "advanced-example.gguf", "url": null, "sha256": null, "sizeBytes": null, "license": "check the model card" }
+]

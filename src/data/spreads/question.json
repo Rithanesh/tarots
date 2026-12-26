@@ -1,0 +1,8 @@
+{ "id": "question", "name": "Question", "mode": "question", "builtin": true,
+  "description": "Three cards on any question: the heart of it, the challenge, and guidance.", "cardCount": 3,
+  "positions": [
+    { "label": "The heart of it", "description": "The core of the matter.", "hint": "What stands out first?", "x": 22, "y": 50 },
+    { "label": "The challenge", "description": "What makes it difficult.", "hint": "Is it inside or outside you?", "x": 50, "y": 50 },
+    { "label": "Guidance", "description": "A helpful way to approach it.", "hint": "What small step could you take?", "x": 78, "y": 50 }
+  ],
+  "suggestedQuestions": ["What should I understand about this situation?", "How can I approach what is on my mind?"] }

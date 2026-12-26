@@ -1,0 +1,43 @@
+{
+ "id": "adult-desire",
+ "name": "Desire and Boundaries (18+)",
+ "mode": "adult",
+ "builtin": true,
+ "adult": true,
+ "description": "A mature, consent-centered reflection on desire, hesitation and boundaries.",
+ "cardCount": 4,
+ "positions": [
+  {
+   "label": "What I desire",
+   "description": "What draws you and what you want to explore.",
+   "hint": "Say it plainly, to yourself first.",
+   "x": 20,
+   "y": 50
+  },
+  {
+   "label": "What holds me back",
+   "description": "A fear, doubt or old story around intimacy.",
+   "hint": "Is it yours, or inherited?",
+   "x": 42,
+   "y": 50
+  },
+  {
+   "label": "My boundaries",
+   "description": "What you need to feel safe and respected.",
+   "hint": "Boundaries are part of desire, not against it.",
+   "x": 64,
+   "y": 50
+  },
+  {
+   "label": "An invitation",
+   "description": "A kind next step, alone or with a willing partner.",
+   "hint": "Only what feels right and freely chosen.",
+   "x": 86,
+   "y": 50
+  }
+ ],
+ "suggestedQuestions": [
+  "What do I want from intimacy right now?",
+  "How can I communicate my boundaries and wishes more clearly?"
+ ]
+}
