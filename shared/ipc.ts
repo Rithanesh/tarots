@@ -19,13 +19,19 @@ export const IPC = {
   'catalog:spreads': z.undefined(),
   'catalog:decks': z.undefined(),
   'settings:get': z.undefined(),
-  'settings:set': z.object({ key: z.enum(['deck_id', 'reversal_probability', 'default_depth', 'theme', 'reduced_motion', 'streak_enabled', 'ai_enabled', 'auto_fetch_images', 'adult_enabled', 'pdf_template']), value: z.string().max(40) }),
+  'settings:set': z.object({ key: z.enum(['deck_id', 'reversal_probability', 'default_depth', 'theme', 'reduced_motion', 'streak_enabled', 'ai_enabled', 'ai_style', 'auto_fetch_images', 'adult_enabled', 'pdf_template', 'pdf_thumbnails']), value: z.string().max(40) }),
   'readings:create': z.object({ spreadId: z.string(), question: z.string().max(500).optional(), depth: DepthSchema.optional() }),
   'readings:get': id, 'readings:spread': id, 'readings:shuffle': id, 'readings:reveal': id, 'readings:revealAll': id, 'readings:save': id, 'readings:remove': id,
   'readings:pick': z.object({ id: z.string(), index: z.number().int().min(0).max(200) }),
   'readings:interpret': z.object({ id: z.string(), depth: DepthSchema.optional() }),
   'readings:list': z.undefined(), 'readings:unfinished': z.undefined(),
   'daily:get': z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+  'daily:list': z.undefined(),
+  'daily:getReflection': z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+  'daily:saveReflection': z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), cardId: z.string().min(1).max(60), isReversed: z.boolean(), text: z.string().max(4000), source: z.string().max(20).optional() }),
+  'daily:doneSummaries': z.undefined(),
+  'daily:markSummaryDone': z.object({ period: z.enum(['weekly', 'monthly']), key: z.string().min(1).max(20), journalId: z.number().int().nullable().optional() }),
+  'daily:purgeMonth': z.object({ ym: z.string().regex(/^\d{4}-\d{2}$/) }),
   'favorites:list': z.undefined(),
   'favorites:toggle': z.object({ cardId: z.string() }),
   'favorites:note': z.object({ cardId: z.string(), note: z.string().max(2000) }),
@@ -92,7 +98,7 @@ export type CreateReadingResult = { ok: true; reading: ReadingRecord } | { ok: f
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: string }
 export interface AiStatus { ready: boolean; label: string; via: 'ollama' | 'openai' | 'gguf' | null; note?: string; loaded: boolean; selected: string | null; enabled: boolean; ollamaReachable: boolean; openaiReachable?: boolean }
 export interface OllamaDetection { reachable: boolean; version: string | null; models: { name: string; sizeBytes: number }[]; suggested: { name: string; reason: string } | null; error?: string }
-export interface AiConnectionConfig { provider: 'auto' | 'ollama' | 'openai' | 'gguf'; ollamaUrl: string; ollamaModel: string | null; openaiUrl: string; openaiModel: string | null; openaiApiKey: string | null; allowRemote: boolean }
+export interface AiConnectionConfig { provider: 'auto' | 'ollama' | 'openai' | 'gguf'; ollamaUrl: string; ollamaModel: string | null; openaiUrl: string; openaiModel: string | null; openaiApiKey: string | null; hasOpenAiApiKey?: boolean; allowRemote: boolean }
 export interface DeckCardStatus { cardId: string; name: string; hasImage: boolean; customized: boolean; source: string }
 export interface FetchSummary { deckId: string; added: string[]; failed: { cardId: string; reason: string }[]; rejected: number }
 export interface ChatMessage { role: 'user' | 'assistant'; content: string; createdAt: number }
@@ -114,7 +120,15 @@ export interface Api {
     interpret(i: In<'readings:interpret'>): Promise<ReadingRecord>; save(i: In<'readings:save'>): Promise<ReadingRecord>; remove(i: In<'readings:remove'>): Promise<void>
     list(): Promise<ReadingListItem[]>; unfinished(): Promise<ReadingRecord | null>
   }
-  daily: { get(i: In<'daily:get'>): Promise<DailyCard> }
+  daily: {
+    get(i: In<'daily:get'>): Promise<DailyCard>
+    list(): Promise<DailyCard[]>
+    getReflection(i: In<'daily:getReflection'>): Promise<{ date: string; cardId: string; isReversed: boolean; text: string; source: string } | null>
+    saveReflection(i: In<'daily:saveReflection'>): Promise<void>
+    doneSummaries(): Promise<{ period: 'weekly' | 'monthly'; key: string }[]>
+    markSummaryDone(i: In<'daily:markSummaryDone'>): Promise<void>
+    purgeMonth(i: In<'daily:purgeMonth'>): Promise<void>
+  }
   favorites: { list(): Promise<FavoriteCard[]>; toggle(i: In<'favorites:toggle'>): Promise<boolean>; note(i: In<'favorites:note'>): Promise<void> }
   journal: { list(i: In<'journal:list'>): Promise<JournalEntry[]>; create(i: In<'journal:create'>): Promise<JournalEntry>; update(i: In<'journal:update'>): Promise<JournalEntry>; remove(i: In<'journal:remove'>): Promise<void> }
   spreads: { createCustom(i: In<'spreads:createCustom'>): Promise<Spread>; removeCustom(i: In<'spreads:removeCustom'>): Promise<void> }

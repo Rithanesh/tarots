@@ -3,7 +3,25 @@ import { z } from 'zod'
 export const SUITS = ['wands', 'cups', 'swords', 'pentacles'] as const
 export const ELEMENTS = ['fire', 'water', 'air', 'earth'] as const
 export const DEPTHS = ['quick', 'standard', 'deep'] as const
-export const MODES = ['card-of-the-day', 'yes-no', 'two-choices', 'love', 'relationship', 'question', 'month-ahead', 'adult', 'custom'] as const
+export const MODES = [
+  'card-of-the-day',
+  'yes-no',
+  'two-choices',
+  'love',
+  'relationship',
+  'question',
+  'month-ahead',
+  'tantric',
+  'celtic-cross',
+  'career',
+  'shadow-work',
+  'mind-body-spirit',
+  'timeline',
+  'healing',
+  'year-ahead',
+  'adult',
+  'custom'
+] as const
 export const READING_STATES = ['created', 'shuffled', 'selecting', 'revealed', 'interpreted', 'saved'] as const
 
 export const SuitSchema = z.enum(SUITS)
@@ -50,6 +68,8 @@ export const SpreadSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   name: z.string().min(1),
   mode: ModeSchema,
+  category: z.string().optional(),
+  purpose: z.string().optional(),
   description: z.string().min(1),
   cardCount: z.number().int().min(1).max(15),
   positions: z.array(SpreadPositionSchema).min(1),

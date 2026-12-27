@@ -12,7 +12,8 @@ import type { DailyCard, Depth, FavoriteCard, Insights, JournalEntry, Mode, Read
 export const DEFAULT_DECK = 'arcana-original'
 export const SETTING_DEFAULTS = {
   deck_id: DEFAULT_DECK, reversal_probability: '0.5', default_depth: 'standard', theme: 'dark', reduced_motion: 'system',
-  streak_enabled: 'false', ai_enabled: 'true', auto_fetch_images: 'false', adult_enabled: 'false', pdf_template: 'parchment'
+  streak_enabled: 'false', ai_enabled: 'true', ai_style: 'warm', auto_fetch_images: 'false', adult_enabled: 'false',
+  pdf_template: 'parchment', pdf_thumbnails: 'true'
 } as const
 export type SettingKey = keyof typeof SETTING_DEFAULTS
 const SETTING_KEYS = Object.keys(SETTING_DEFAULTS) as SettingKey[]
@@ -52,8 +53,14 @@ export class ProfileSession {
   setSetting(key: SettingKey, value: string): void {
     this.guard()
     if (!SETTING_KEYS.includes(key)) throw new Error('Unknown setting')
-    if (key === 'reversal_probability') { const n = Number(value); if (!(n >= 0 && n <= 1)) throw new Error('reversal_probability must be 0..1') }
+    if (key === 'reversal_probability') { const n = Number(value); if (!Number.isFinite(n) || !(n >= 0 && n <= 1)) throw new Error('reversal_probability must be 0..1') }
     if (key === 'default_depth' && !['quick', 'standard', 'deep'].includes(value)) throw new Error('bad depth')
+    if (key === 'theme' && !['dark', 'light'].includes(value)) throw new Error('bad theme')
+    if (key === 'reduced_motion' && !['system', 'on', 'off'].includes(value)) throw new Error('bad reduced_motion')
+    if (key === 'ai_style' && !['warm', 'direct', 'poetic', 'reflective'].includes(value)) throw new Error('bad ai_style')
+    if (key === 'pdf_template' && !['parchment', 'celestial', 'botanical', 'minimal'].includes(value)) throw new Error('bad pdf_template')
+    if (key === 'deck_id' && !/^[a-z0-9-]+$/.test(value)) throw new Error('bad deck_id')
+    if (['streak_enabled', 'ai_enabled', 'auto_fetch_images', 'adult_enabled', 'pdf_thumbnails'].includes(key) && !['true', 'false'].includes(value)) throw new Error('bad boolean setting')
     this.db.prepare('INSERT INTO profile_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value)
   }
 
@@ -62,7 +69,8 @@ export class ProfileSession {
   listSpreads(): Spread[] {
     this.guard()
     const custom = (this.db.prepare('SELECT json FROM custom_spreads ORDER BY created_at').all() as { json: string }[]).map((r) => SpreadSchema.parse(JSON.parse(r.json)))
-    return [...this.content.spreads, ...custom].filter((sp) => !sp.adult || this.adultEnabled)
+    // Only decks/cards are gated by 18+; all spreads and readings stay visible to every profile.
+    return [...this.content.spreads, ...custom]
   }
   private findSpread(id: string): Spread {
     const s = this.listSpreads().find((x) => x.id === id)
@@ -224,16 +232,14 @@ export class ProfileSession {
   }
   getSpreadFor(readingId: string): Spread { return JSON.parse(this.row(readingId).spread_json) }
 
-  listReadings(limit = 50): (ReadingRecord & { spreadName: string })[] {
+  listReadings(limit = 100): (ReadingRecord & { spreadName: string })[] {
     this.guard()
-    const rows = (this.db.prepare("SELECT id, spread_json FROM readings WHERE state IN ('interpreted','saved') ORDER BY created_at DESC LIMIT ?").all(limit) as { id: string; spread_json: string }[])
-      .filter((x) => this.adultEnabled || !(JSON.parse(x.spread_json) as Spread).adult)
+    const rows = this.db.prepare("SELECT id, spread_json FROM readings WHERE state IN ('interpreted','saved') ORDER BY created_at DESC LIMIT ?").all(limit) as { id: string; spread_json: string }[]
     return rows.map((x) => ({ ...this.getReading(x.id)!, spreadName: (JSON.parse(x.spread_json) as Spread).name }))
   }
   findUnfinished(): ReadingRecord | null {
     this.guard()
-    const rows = this.db.prepare("SELECT id, spread_json FROM readings WHERE state IN ('created','shuffled','selecting','revealed') ORDER BY created_at DESC LIMIT 5").all() as { id: string; spread_json: string }[]
-    const r = rows.find((x) => this.adultEnabled || !(JSON.parse(x.spread_json) as Spread).adult)
+    const r = this.db.prepare("SELECT id FROM readings WHERE state IN ('created','shuffled','selecting','revealed') ORDER BY created_at DESC LIMIT 1").get() as { id: string } | undefined
     return r ? this.getReading(r.id) : null
   }
   readingCount(): number {
@@ -252,6 +258,41 @@ export class ProfileSession {
     const reversed = rollReversed(Number(s.reversal_probability), this.rnd)
     this.db.prepare('INSERT INTO daily_cards (date, card_id, is_reversed, deck_id) VALUES (?, ?, ?, ?)').run(date, card.id, reversed ? 1 : 0, s.deck_id)
     return { date, cardId: card.id, isReversed: reversed, deckId: s.deck_id }
+  }
+  listDailyCards(): DailyCard[] {
+    this.guard()
+    return (this.db.prepare('SELECT date, card_id, is_reversed, deck_id FROM daily_cards ORDER BY date ASC').all() as { date: string; card_id: string; is_reversed: number; deck_id: string }[])
+      .map((r) => ({ date: r.date, cardId: r.card_id, isReversed: !!r.is_reversed, deckId: r.deck_id }))
+  }
+  getDailyReflection(date: string): { date: string; cardId: string; isReversed: boolean; text: string; source: string } | null {
+    this.guard()
+    const r = this.db.prepare('SELECT date, card_id, is_reversed, text, source FROM daily_reflections WHERE date = ?').get(date) as { date: string; card_id: string; is_reversed: number; text: string; source: string } | undefined
+    return r ? { date: r.date, cardId: r.card_id, isReversed: !!r.is_reversed, text: r.text, source: r.source } : null
+  }
+  saveDailyReflection(i: { date: string; cardId: string; isReversed: boolean; text: string; source?: string }): void {
+    this.guard()
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date)) throw new Error('Bad date')
+    if (!this.content.cardById.has(i.cardId)) throw new Error('Unknown card')
+    const src = i.source === 'rules' ? 'rules' : 'ai'
+    this.db.prepare(`INSERT INTO daily_reflections (date, card_id, is_reversed, text, source, created_at)
+      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(date) DO UPDATE SET card_id = excluded.card_id, is_reversed = excluded.is_reversed, text = excluded.text, source = excluded.source, created_at = excluded.created_at`)
+      .run(i.date, i.cardId, i.isReversed ? 1 : 0, i.text.slice(0, 4000), src, Date.now())
+  }
+  listDoneSummaries(): { period: 'weekly' | 'monthly'; key: string }[] {
+    this.guard()
+    return (this.db.prepare('SELECT period, period_key FROM period_summaries').all() as { period: 'weekly' | 'monthly'; period_key: string }[])
+      .map((r) => ({ period: r.period, key: r.period_key }))
+  }
+  markSummaryDone(period: 'weekly' | 'monthly', key: string, journalId?: number | null): void {
+    this.guard()
+    this.db.prepare(`INSERT INTO period_summaries (period, period_key, journal_id, created_at)
+      VALUES (?, ?, ?, ?) ON CONFLICT(period, period_key) DO UPDATE SET journal_id = excluded.journal_id, created_at = excluded.created_at`)
+      .run(period, key, journalId ?? null, Date.now())
+  }
+  purgeDailyMonth(ym: string): void {
+    this.guard()
+    if (!/^\d{4}-\d{2}$/.test(ym)) throw new Error('Bad month key')
+    this.db.prepare('DELETE FROM daily_reflections WHERE date LIKE ?').run(`${ym}-%`)
   }
 
   // ---------- favorites ----------

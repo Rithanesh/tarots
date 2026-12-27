@@ -11,168 +11,298 @@ const AVATARS = ['🌙', '🔮', '⭐', '🌿', '🦉', '🕯️', '🌊', '🔥
 export function ProfileSelect() {
   const { enterProfile, flash } = useApp()
   const [profiles, setProfiles] = useState<ProfileSummary[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [pin, setPin] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [invalid, setInvalid] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [unlock, setUnlock] = useState<ProfileSummary | null>(null)
   const [deleting, setDeleting] = useState<ProfileSummary | null>(null)
   const [undo, setUndo] = useState<{ p: ProfileSummary; until: number } | null>(null)
   const [now, setNow] = useState(Date.now())
-  const load = () => api.profiles.list().then(setProfiles).catch((e) => flash(errMsg(e)))
-  useEffect(() => { void load() }, [])
+
+  const load = async () => {
+    try {
+      const list = await api.profiles.list()
+      setProfiles(list)
+      setSelectedId((cur) => (cur && list.some((p) => p.id === cur) ? cur : list[0]?.id ?? null))
+    } catch (e) {
+      flash(errMsg(e))
+    }
+  }
+
+  useEffect(() => { void load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!undo) return
     const t = setInterval(() => {
       setNow(Date.now())
-      if (Date.now() > undo.until) { setUndo(null); void load() }
+      if (Date.now() > undo.until) {
+        setUndo(null)
+        void load()
+      }
     }, 500)
     return () => clearInterval(t)
-  }, [undo])
+  }, [undo]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = async (p: ProfileSummary, pin?: string): Promise<boolean> => {
+  const selected = profiles.find((p) => p.id === selectedId) ?? null
+
+  const selectProfile = (id: string) => {
+    setSelectedId(id)
+    setPin('')
+    setInvalid(false)
+  }
+
+  const open = async (p: ProfileSummary, pinValue?: string): Promise<boolean> => {
+    setBusy(true)
+    setInvalid(false)
     try {
-      const opened = await api.profiles.open({ id: p.id, pin })
+      const opened = await api.profiles.open({ id: p.id, pin: pinValue })
       if (opened) {
         await enterProfile(opened)
         return true
       }
       return false
     } catch (e) {
+      setInvalid(true)
+      setPin('')
       flash(errMsg(e))
       return false
+    } finally {
+      setBusy(false)
     }
+  }
+
+  const handlePinComplete = (value: string) => {
+    if (!selected || !selected.hasPin || busy || value.length < 4) return
+    void open(selected, value)
   }
 
   return (
     <div
-      className="h-full relative overflow-auto grid place-items-center p-8"
+      className="h-full relative overflow-auto flex flex-col justify-center items-center p-6 md:p-10 drag"
       style={{
         background:
-          'radial-gradient(700px 420px at 50% 0%, rgba(124,90,210,0.22), transparent 65%), radial-gradient(500px 320px at 50% 100%, rgba(245,215,142,0.09), transparent 70%), var(--bg)'
+          'radial-gradient(800px 460px at 20% 0%, rgba(124,90,210,0.22), transparent 65%), radial-gradient(600px 420px at 85% 95%, rgba(245,215,142,0.10), transparent 70%), var(--bg)'
       }}
     >
-      <div className="w-full max-w-3xl">
-        <header className="text-center mb-10">
-          <div className="text-xs tracking-[0.35em] uppercase text-[var(--gold)]/80 mb-2" aria-hidden>
-            ✦ &nbsp; · &nbsp; ☽ &nbsp; · &nbsp; ✦
+      {/* Ubuntu-style split sign-in shell */}
+      <div className="no-drag w-full max-w-4xl rounded-3xl border border-[var(--line)] bg-[var(--panel)]/85 backdrop-blur-md shadow-[0_24px_70px_rgba(0,0,0,0.48)] overflow-hidden grid md:grid-cols-[310px_1fr] min-h-[480px]">
+        {/* Left pane: Brand + scrollable profile list */}
+        <aside className="border-b md:border-b-0 md:border-r border-[var(--line)] bg-[var(--bg)]/55 flex flex-col">
+          <div className="px-6 pt-7 pb-4 border-b border-[var(--line)]/60">
+            <div className="text-[10px] tracking-[0.35em] uppercase text-[var(--gold)]/80 mb-1" aria-hidden>
+              ✦ &nbsp; · &nbsp; ☽ &nbsp; · &nbsp; ✦
+            </div>
+            <h1 className="text-2xl font-semibold tracking-wide text-[var(--text)]">
+              {S.appName}
+            </h1>
+            <p className="muted text-xs mt-0.5">Select a profile to continue</p>
           </div>
-          <h1 className="text-4xl font-semibold tracking-wide text-[var(--text)] mb-2">
-            {S.appName}
-          </h1>
-          <p className="muted text-base">Who is reading today?</p>
-        </header>
 
-        <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
-          {profiles.map((p) => (
-            <li key={p.id} className="relative group">
-              <button
-                className="panel w-full h-full !p-6 text-center flex flex-col items-center gap-2 transition-all duration-150 hover:bg-[var(--panel2)] hover:border-[var(--gold)]/70 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(0,0,0,0.35)] cursor-pointer"
-                onClick={() => (p.hasPin ? setUnlock(p) : void open(p))}
-                aria-label={`Open profile ${p.name}${p.hasPin ? ' (locked)' : ''}`}
-              >
-                <div className="w-20 h-20 rounded-full grid place-items-center text-4xl bg-[var(--bg)] border border-[var(--gold)]/45 shadow-[0_0_24px_rgba(245,215,142,0.12)] group-hover:border-[var(--gold)] transition-colors mb-1" aria-hidden>
-                  {p.avatar}
-                </div>
-                <div className="text-xl font-medium flex items-center gap-1.5">
-                  <span>{p.name}</span>
-                  {p.hasPin && <span className="text-sm text-[var(--gold)]" aria-hidden title="PIN locked">🔒</span>}
-                </div>
-                <span className="chip">{p.readingCount} reading{p.readingCount === 1 ? '' : 's'}</span>
-                <div className="muted text-xs mt-0.5">
-                  {p.lastActive ? `Last active ${new Date(p.lastActive).toLocaleDateString()}` : 'New profile'}
-                </div>
-              </button>
-              <button
-                className="btn absolute top-3 right-3 !px-2.5 !py-0.5 text-xs opacity-70 group-hover:opacity-100 hover:border-[var(--danger)] hover:text-[var(--danger)] transition-opacity"
-                onClick={() => setDeleting(p)}
-                aria-label={`Delete profile ${p.name}`}
-              >
-                Delete
-              </button>
-            </li>
-          ))}
-          <li>
+          <ul className="flex-1 overflow-y-auto p-3 space-y-1.5" aria-label="Profiles">
+            {profiles.map((p) => {
+              const active = p.id === selected?.id
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => selectProfile(p.id)}
+                    onDoubleClick={() => { if (!p.hasPin) void open(p) }}
+                    aria-current={active ? 'true' : undefined}
+                    aria-label={`Select profile ${p.name}${p.hasPin ? ' (locked)' : ''}`}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-all cursor-pointer relative ${
+                      active
+                        ? 'bg-[var(--panel2)] border border-[var(--gold)]/60 shadow-[0_0_20px_rgba(245,215,142,0.12)]'
+                        : 'border border-transparent hover:bg-[var(--panel)]/80'
+                    }`}
+                  >
+                    {active && (
+                      <span
+                        aria-hidden
+                        className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-[var(--gold)]"
+                      />
+                    )}
+                    <span
+                      aria-hidden
+                      className={`w-11 h-11 rounded-full grid place-items-center text-2xl shrink-0 bg-[var(--bg)] border ${
+                        active ? 'border-[var(--gold)]' : 'border-[var(--line)]'
+                      }`}
+                    >
+                      {p.avatar}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 font-medium truncate">
+                        <span className="truncate">{p.name}</span>
+                        {p.hasPin && (
+                          <span className="text-xs text-[var(--gold)] shrink-0" aria-hidden title="PIN locked">
+                            🔒
+                          </span>
+                        )}
+                      </span>
+                      <span className="muted text-xs block">
+                        {p.readingCount} reading{p.readingCount === 1 ? '' : 's'}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+            {profiles.length === 0 && (
+              <li className="px-3 py-6 text-center muted text-sm">
+                No profiles yet. Create one below to begin.
+              </li>
+            )}
+          </ul>
+
+          <div className="p-3 border-t border-[var(--line)]/60">
             <button
-              className="panel w-full h-full min-h-[210px] !p-6 border-dashed flex flex-col items-center justify-center gap-2 hover:bg-[var(--panel2)] hover:border-[var(--gold)]/70 hover:-translate-y-0.5 transition-all cursor-pointer"
+              type="button"
+              className="btn w-full justify-center py-2"
               onClick={() => setCreating(true)}
             >
-              <span className="w-16 h-16 rounded-full grid place-items-center text-3xl text-[var(--gold)] bg-[var(--bg)] border border-[var(--line)]">＋</span>
-              <span className="text-lg">New profile</span>
-              <span className="muted text-xs">Separate private journal & decks</span>
-            </button>
-          </li>
-        </ul>
-
-        {undo && (
-          <div className="panel mt-6 flex items-center justify-between gap-3 flex-wrap" role="status">
-            <span>Deleted “{undo.p.name}”. Undo in {Math.max(0, Math.ceil((undo.until - now) / 1000))}s.</span>
-            <button
-              className="btn btn-primary"
-              onClick={async () => {
-                try { await api.profiles.undoDelete({ id: undo.p.id }); setUndo(null); void load() } catch (e) { flash(errMsg(e)) }
-              }}
-            >
-              Undo
+              ＋ New profile
             </button>
           </div>
-        )}
+        </aside>
 
-        <p className="muted text-xs text-center mt-10">{S.disclaimer}</p>
+        {/* Right pane: Selected profile stage + OTP PIN entry */}
+        <section className="flex flex-col items-center justify-center p-8 md:p-12 text-center relative">
+          {selected ? (
+            <div className="w-full max-w-sm flex flex-col items-center">
+              <div
+                aria-hidden
+                className="w-28 h-28 rounded-full grid place-items-center text-5xl bg-[var(--bg)] border-2 border-[var(--gold)]/70 shadow-[0_0_40px_rgba(245,215,142,0.18)] mb-4"
+              >
+                {selected.avatar}
+              </div>
+
+              <h2 className="text-3xl font-semibold tracking-wide text-[var(--text)] flex items-center gap-2">
+                <span>{selected.name}</span>
+                {selected.hasPin && <span className="text-base text-[var(--gold)]" aria-hidden>🔒</span>}
+              </h2>
+
+              {selected.description && (
+                <p className="muted text-sm mt-1 max-w-xs">{selected.description}</p>
+              )}
+
+              <div className="flex items-center gap-2 mt-2 mb-6">
+                <span className="chip">{selected.readingCount} reading{selected.readingCount === 1 ? '' : 's'}</span>
+                <span className="muted text-xs">
+                  {selected.lastActive ? `Last active ${new Date(selected.lastActive).toLocaleDateString()}` : 'New profile'}
+                </span>
+              </div>
+
+              {selected.hasPin ? (
+                <div className="w-full">
+                  <p className="muted text-sm mb-4">Enter your 4-digit PIN to unlock</p>
+                  <PinBoxes
+                    key={selected.id}
+                    value={pin}
+                    onChange={(v) => { setInvalid(false); setPin(v) }}
+                    onComplete={handlePinComplete}
+                    autoFocus
+                    invalid={invalid}
+                  />
+                  {invalid && (
+                    <p role="alert" className="text-sm text-[var(--danger)] mt-2">
+                      Incorrect PIN. Please try again.
+                    </p>
+                  )}
+                  <p className="muted text-xs mt-3 mb-5">{S.pinNote}</p>
+                  <button
+                    type="button"
+                    className="btn btn-primary w-full justify-center py-2.5 text-base"
+                    disabled={pin.length < 4 || busy}
+                    onClick={() => void open(selected, pin)}
+                  >
+                    {busy ? 'Unlocking…' : 'Unlock'}
+                  </button>
+                </div>
+              ) : (
+                <div className="w-full">
+                  <p className="muted text-sm mb-6">Ready for a quiet moment with the cards?</p>
+                  <button
+                    type="button"
+                    className="btn btn-primary w-full justify-center py-2.5 text-base"
+                    disabled={busy}
+                    onClick={() => void open(selected)}
+                  >
+                    {busy ? 'Opening…' : `Enter as ${selected.name} ✦`}
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="muted text-xs mt-6 hover:text-[var(--danger)] transition-colors cursor-pointer"
+                onClick={() => setDeleting(selected)}
+                aria-label={`Delete profile ${selected.name}`}
+              >
+                Delete this profile
+              </button>
+            </div>
+          ) : (
+            <div className="max-w-sm flex flex-col items-center">
+              <div
+                aria-hidden
+                className="w-24 h-24 rounded-full grid place-items-center text-5xl bg-[var(--bg)] border border-[var(--line)] mb-5"
+              >
+                🌙
+              </div>
+              <h2 className="text-2xl font-semibold text-[var(--text)] mb-2">Welcome</h2>
+              <p className="muted text-sm mb-6">
+                Create a private local profile for your tarot readings, custom decks, and journal. Everything stays on this Mac.
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary px-7 py-2.5 text-base"
+                onClick={() => setCreating(true)}
+              >
+                Create your first profile ✦
+              </button>
+            </div>
+          )}
+        </section>
       </div>
 
-      {creating && <CreateProfile onClose={() => setCreating(false)} onDone={async (p) => { setCreating(false); await load(); await open(p) }} />}
-      {unlock && <Unlock p={unlock} onClose={() => setUnlock(null)} onSubmit={(pin) => open(unlock, pin)} />}
+      {undo && (
+        <div className="no-drag panel mt-4 w-full max-w-4xl flex items-center justify-between gap-3 flex-wrap" role="status">
+          <span>Deleted “{undo.p.name}”. Undo in {Math.max(0, Math.ceil((undo.until - now) / 1000))}s.</span>
+          <button
+            className="btn btn-primary"
+            onClick={async () => {
+              try { await api.profiles.undoDelete({ id: undo.p.id }); setUndo(null); void load() } catch (e) { flash(errMsg(e)) }
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
+
+      <p className="no-drag muted text-xs text-center mt-5">{S.disclaimer}</p>
+
+      {creating && (
+        <CreateProfile
+          onClose={() => setCreating(false)}
+          onDone={async (p) => {
+            setCreating(false)
+            await load()
+            await open(p)
+          }}
+        />
+      )}
       {deleting && (
         <DeleteProfileModal
           p={deleting}
           onClose={() => setDeleting(null)}
-          onDeleted={(until) => { setUndo({ p: deleting, until }); setDeleting(null); void load() }}
+          onDeleted={(until) => {
+            setUndo({ p: deleting, until })
+            setDeleting(null)
+            void load()
+          }}
         />
       )}
     </div>
-  )
-}
-
-function Unlock({ p, onClose, onSubmit }: { p: ProfileSummary; onClose: () => void; onSubmit: (pin: string) => Promise<boolean> }) {
-  const [pin, setPin] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [invalid, setInvalid] = useState(false)
-
-  const attempt = async (value: string) => {
-    if (value.length < 4 || busy) return
-    setBusy(true)
-    setInvalid(false)
-    const ok = await onSubmit(value)
-    setBusy(false)
-    if (ok) onClose()
-    else {
-      setInvalid(true)
-      setPin('')
-    }
-  }
-
-  return (
-    <Modal title={`Unlock ${p.name}`} onClose={onClose}>
-      <div className="text-center py-2">
-        <div className="w-20 h-20 mx-auto rounded-full grid place-items-center text-4xl bg-[var(--bg)] border border-[var(--gold)]/60 shadow-[0_0_28px_rgba(245,215,142,0.18)] mb-3" aria-hidden>
-          {p.avatar}
-        </div>
-        <p className="muted text-sm mb-5">Enter your 4-digit PIN to open this profile</p>
-        <PinBoxes
-          value={pin}
-          onChange={(v) => { setInvalid(false); setPin(v) }}
-          onComplete={(v) => void attempt(v)}
-          autoFocus
-          invalid={invalid}
-        />
-        {invalid && <p role="alert" className="text-sm text-[var(--danger)] mt-2">Incorrect PIN. Please try again.</p>}
-        <p className="muted text-xs mt-4 mb-5">{S.pinNote}</p>
-        <div className="flex justify-center gap-2">
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary px-6" disabled={pin.length < 4 || busy} onClick={() => void attempt(pin)}>
-            {busy ? 'Unlocking…' : 'Unlock'}
-          </button>
-        </div>
-      </div>
-    </Modal>
   )
 }
 
@@ -232,12 +362,26 @@ function CreateProfile({ onClose, onDone }: { onClose: () => void; onDone: (p: P
   return (
     <Modal title="New profile" onClose={onClose}>
       <Field label="Name">
-        <input autoFocus className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && name.trim() && (!usePin || pin.length === 4)) void submit() }} />
+        <input
+          autoFocus
+          className="input"
+          value={name}
+          maxLength={40}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && name.trim() && (!usePin || pin.length === 4)) void submit() }}
+        />
       </Field>
       <Field label="Avatar">
         <div className="flex gap-2 flex-wrap" role="radiogroup" aria-label="Avatar">
           {AVATARS.map((a) => (
-            <button key={a} role="radio" aria-checked={avatar === a} className={`btn !px-3 text-xl ${avatar === a ? 'btn-primary' : ''}`} onClick={() => setAvatar(a)}>
+            <button
+              key={a}
+              type="button"
+              role="radio"
+              aria-checked={avatar === a}
+              className={`btn !px-3 text-xl ${avatar === a ? 'btn-primary' : ''}`}
+              onClick={() => setAvatar(a)}
+            >
               {a}
             </button>
           ))}
@@ -258,7 +402,9 @@ function CreateProfile({ onClose, onDone }: { onClose: () => void; onDone: (p: P
       )}
       <div className="flex justify-end gap-2 mt-2">
         <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" disabled={!name.trim() || (usePin && pin.length !== 4)} onClick={() => void submit()}>Create</button>
+        <button className="btn btn-primary" disabled={!name.trim() || (usePin && pin.length !== 4)} onClick={() => void submit()}>
+          Create
+        </button>
       </div>
     </Modal>
   )

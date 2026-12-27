@@ -55,6 +55,14 @@ function overall(ctx: ReadingContext, p: Patterns): string {
     for (const d of draw) for (const t of d.card.themes) themes.set(t, (themes.get(t) ?? 0) + 1)
     const top = [...themes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([t]) => t)
     if (top.length) parts.push(`Recurring themes in this reading include ${listJoin(top)}.`)
+    if (draw.length > 0) {
+      const cardList = listJoin(draw.map((d) => nameOf(d)))
+      parts.push(`Together, ${cardList} form a story about paying close attention to both what is visible on the surface and what is shifting quietly beneath it.`)
+    }
+    if (p.dominantElement) {
+      parts.push(`Because ${p.dominantElement} leads this spread, notice how ${elementFeel(p.dominantElement)} shapes your instincts and reactions right now.`)
+    }
+    parts.push('Read each card in relation to the others rather than in isolation, and give yourself space to test one small, honest step before deciding what comes next.')
   }
   return parts.join(' ')
 }
@@ -73,9 +81,24 @@ function adultLine(d: DrawnWithCard): string {
   return d.reversed ? `Reversed, this may point to hesitation or something unspoken. ${base}` : base
 }
 
+const TANTRIC_SUIT: Record<string, string> = {
+  wands: 'In the Tantric lens (Fire / Prana): notice where vital warmth, breath, and creative spark want conscious pacing rather than rushing.',
+  cups: 'In the Tantric lens (Water / Rasa): invite softness, emotional fluidity, and deep listening beneath words.',
+  swords: 'In the Tantric lens (Air / Witness): pause to observe thoughts without judgment, breathe deeply, and name needs and boundaries clearly.',
+  pentacles: 'In the Tantric lens (Earth / Embodiment): ground in the body, slow down, and savor simple sensory presence and nervous-system safety.'
+}
+export const TANTRIC_NOTICE = 'This Tantric reflection focuses on mindfulness, breath, embodiment, presence, and consensual connection. It is for personal reflection, not therapy or medical advice.'
+function tantricLine(d: DrawnWithCard): string {
+  const base = d.card.suit ? TANTRIC_SUIT[d.card.suit] : `In the Tantric lens, this Major Arcana archetype invites embodied awareness of ${d.card.keywords[0]} and ${d.card.keywords[1]}.`
+  return d.reversed ? `Reversed, notice where energy feels held back, rushed, or ungrounded. ${base}` : base
+}
+
 function cardText(ctx: ReadingContext, d: DrawnWithCard, i: number): string {
   const text = cardTextBase(ctx, d, i)
-  return ctx.mode === 'adult' && ctx.depth !== 'quick' ? `${text} ${adultLine(d)}` : text
+  if (ctx.depth === 'quick') return text
+  if (ctx.mode === 'adult') return `${text} ${adultLine(d)}`
+  if (ctx.mode === 'tantric') return `${text} ${tantricLine(d)}`
+  return text
 }
 function cardTextBase(ctx: ReadingContext, d: DrawnWithCard, i: number): string {
   const pos = ctx.spread.positions[i]
@@ -141,6 +164,7 @@ export function templateReading(ctx: ReadingContext): InterpretationContent {
   }
   if (assessed.kind === 'sensitive') content.notice = assessed.notice
   if (ctx.mode === 'adult') content.notice = content.notice ? `${content.notice} ${ADULT_NOTICE}` : ADULT_NOTICE
+  if (ctx.mode === 'tantric') content.notice = content.notice ? `${content.notice} ${TANTRIC_NOTICE}` : TANTRIC_NOTICE
   return content
 }
 

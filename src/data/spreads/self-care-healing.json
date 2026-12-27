@@ -1,0 +1,20 @@
+{
+  "id": "self-care-healing",
+  "name": "Rest & Renewal",
+  "mode": "healing",
+  "category": "Wellness",
+  "purpose": "A gentle spread for periods of tiredness, overwhelm, or transition—focused on boundaries and restoration.",
+  "builtin": true,
+  "description": "Identify what drains your energy, what restores it, and one supportive ritual.",
+  "cardCount": 4,
+  "positions": [
+    { "label": "What Drains Me", "description": "Where energy is leaking or overextended.", "hint": "Notice without blaming yourself.", "x": 18, "y": 50 },
+    { "label": "What Restores Me", "description": "Sources of quiet comfort, joy, or replenishment.", "hint": "Often simpler than you expect.", "x": 40, "y": 50 },
+    { "label": "Boundary Needed", "description": "A gentle limit that protects your peace.", "hint": "Saying no can create room for yes.", "x": 62, "y": 50 },
+    { "label": "Small Ritual", "description": "One grounding practice to try this week.", "hint": "Make it easy to keep.", "x": 84, "y": 50 }
+  ],
+  "suggestedQuestions": [
+    "How can I gently restore my energy this week?",
+    "What boundary would help me breathe easier?"
+  ]
+}

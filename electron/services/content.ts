@@ -9,6 +9,15 @@ import question from '../../src/data/spreads/question.json'
 import monthAhead from '../../src/data/spreads/month-ahead.json'
 import adultDesire from '../../src/data/spreads/adult-desire.json'
 import adultShared from '../../src/data/spreads/adult-shared.json'
+import tantricEnergy from '../../src/data/spreads/tantric-energy.json'
+import tantricUnion from '../../src/data/spreads/tantric-union.json'
+import pastPresentFuture from '../../src/data/spreads/past-present-future.json'
+import mindBodySpirit from '../../src/data/spreads/mind-body-spirit.json'
+import careerPath from '../../src/data/spreads/career-path.json'
+import shadowWork from '../../src/data/spreads/shadow-work.json'
+import selfCareHealing from '../../src/data/spreads/self-care-healing.json'
+import celticCross from '../../src/data/spreads/celtic-cross.json'
+import yearAhead from '../../src/data/spreads/year-ahead.json'
 import { createHash } from 'node:crypto'
 import { CardSchema, SpreadSchema, type Card, type Spread } from '@shared/schemas'
 import type { Combination } from '@shared/engine/reader'
@@ -23,7 +32,26 @@ export interface Content {
 
 export function bundledContent(): Content {
   const cards = (cardsJson as unknown[]).map((c) => CardSchema.parse(c))
-  const spreads = [cardOfTheDay, yesNo, twoChoices, love, relationship, question, monthAhead, adultDesire, adultShared].map((s) => SpreadSchema.parse(s))
+  const spreads = [
+    cardOfTheDay,
+    yesNo,
+    twoChoices,
+    love,
+    relationship,
+    question,
+    monthAhead,
+    tantricEnergy,
+    tantricUnion,
+    pastPresentFuture,
+    mindBodySpirit,
+    careerPath,
+    shadowWork,
+    selfCareHealing,
+    celticCross,
+    yearAhead,
+    adultDesire,
+    adultShared
+  ].map((s) => SpreadSchema.parse(s))
   return { cards, cardById: new Map(cards.map((c) => [c.id, c])), spreads, combos: combosJson as Combination[] }
 }
 

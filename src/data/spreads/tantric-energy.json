@@ -1,0 +1,22 @@
+{
+  "id": "tantric-energy",
+  "name": "Tantric Energy & Presence",
+  "mode": "tantric",
+  "category": "Tantric",
+  "purpose": "A mindful, embodied reflection on breath, grounding, vital energy, heart openness, and non-judgmental awareness.",
+  "builtin": true,
+  "adult": false,
+  "description": "A grounding 5-card check-in exploring body, vital flow, heart, witness awareness, and sacred integration.",
+  "cardCount": 5,
+  "positions": [
+    { "label": "Root / Grounding", "description": "Where your body and nervous system feel anchored or unsettled.", "hint": "Notice tension, breath depth, and what helps you feel safe.", "x": 50, "y": 86 },
+    { "label": "Desire / Vital Flow", "description": "What passion, curiosity, or creative energy wants room to move.", "hint": "Sense what feels alive without rushing it.", "x": 20, "y": 54 },
+    { "label": "Heart Center", "description": "What asks for warmth, compassion, acceptance, or softening.", "hint": "Meet yourself kindly here.", "x": 50, "y": 50 },
+    { "label": "Awareness / Witness", "description": "What the quiet observer notices without judgment.", "hint": "Step back and witness thoughts and sensations gently.", "x": 80, "y": 54 },
+    { "label": "Sacred Integration", "description": "How to unite body, heart, and awareness in daily life.", "hint": "One small, embodied step today.", "x": 50, "y": 16 }
+  ],
+  "suggestedQuestions": [
+    "Where can I bring more calm presence and embodiment today?",
+    "How can I balance vitality, softness, and awareness right now?"
+  ]
+}

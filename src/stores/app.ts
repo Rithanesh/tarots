@@ -20,7 +20,7 @@ interface AppState {
   fetching: { done: number; total: number } | null
   bumpImages: () => void
   reportImageProblem: () => void
-  fetchImages: () => Promise<void>
+  fetchImages: (targetDeckId?: string) => Promise<void>
   go: (page: Page, params?: Record<string, string>) => void
   boot: () => Promise<void>
   enterProfile: (p: ProfileSummary) => Promise<void>
@@ -55,14 +55,14 @@ export const useApp = create<AppState>((set, get) => ({
   refreshDecks: async () => { set({ decks: await api.catalog.decks() }) },
   bumpImages: () => set((st) => ({ imageVersion: st.imageVersion + 1 })),
   reportImageProblem: () => { if (!get().imageProblem) set({ imageProblem: true }) },
-  fetchImages: async () => {
+  fetchImages: async (targetDeckId?: string) => {
     if (get().fetching) return
     set({ fetching: { done: 0, total: 0 } })
     const off = api.on('decks:progress', (p: { done: number; total: number }) => set({ fetching: { done: p.done, total: p.total } }))
     try {
-      const deckId = deckIdOf(get().settings)
+      const deckId = targetDeckId || deckIdOf(get().settings)
       const r = await api.decks.fetchMissing({ deckId })
-      if (r.deckId !== deckId) await get().setSetting('deck_id', r.deckId)
+      if (!targetDeckId && r.deckId !== deckId) await get().setSetting('deck_id', r.deckId)
       await get().refreshDecks(); get().bumpImages(); set({ imageProblem: false })
       get().flash(r.added.length ? `Added ${r.added.length} card image${r.added.length === 1 ? '' : 's'} from Wikimedia Commons.${r.failed.length ? ` ${r.failed.length} not found.` : ''}` : r.failed.length ? 'No suitable free images were found online.' : 'Nothing was missing.')
     } catch (e) { get().flash(errMsg(e)) } finally { off(); set({ fetching: null }) }

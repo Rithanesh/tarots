@@ -307,15 +307,42 @@ export function AiConnection() {
             <Field label="Model name (optional)" hint="Leave blank to auto-pick the loaded chat model, or enter the exact model ID shown by the server.">
               <input className="input" value={oaiManual} onChange={(e) => setOaiManual(e.target.value)} placeholder="e.g. llama-3.2-3b-instruct" spellCheck={false} />
             </Field>
-            <Field label="API key (optional)" hint="Only needed if your server requires a bearer token.">
-              <input className="input" type="password" value={oaiKey} onChange={(e) => setOaiKey(e.target.value)} placeholder="Leave blank for local servers" spellCheck={false} />
+            <Field label="API key (optional)" hint={cfg.hasOpenAiApiKey ? 'A key is saved locally (hidden for security). Leave blank to keep it.' : 'Only needed if your server requires a bearer token.'}>
+              <div className="flex gap-2 items-center">
+                <input
+                  className="input"
+                  type="password"
+                  value={oaiKey}
+                  onChange={(e) => setOaiKey(e.target.value)}
+                  placeholder={cfg.hasOpenAiApiKey ? '•••••••• (saved)' : 'Leave blank for local servers'}
+                  spellCheck={false}
+                />
+                {cfg.hasOpenAiApiKey && (
+                  <button
+                    type="button"
+                    className="btn !py-1.5 text-xs shrink-0"
+                    disabled={busy}
+                    onClick={() => void save({ openaiApiKey: null }, 'API key cleared')}
+                  >
+                    Clear key
+                  </button>
+                )}
+              </div>
             </Field>
             <div className="flex gap-2">
               <button className="btn" disabled={busy} onClick={testOpenAi}>Test connection</button>
               <button
                 className="btn btn-primary"
                 disabled={busy || !oaiUrl}
-                onClick={() => save({ openaiUrl: oaiUrl, openaiModel: oaiManual.trim() || null, openaiApiKey: oaiKey.trim() || null, provider: cfg.provider === 'gguf' ? 'openai' : cfg.provider }, 'Server connection saved')}
+                onClick={() => {
+                  const patch: Partial<AiConnectionConfig> = {
+                    openaiUrl: oaiUrl,
+                    openaiModel: oaiManual.trim() || null,
+                    provider: cfg.provider === 'gguf' ? 'openai' : cfg.provider
+                  }
+                  if (oaiKey.trim()) patch.openaiApiKey = oaiKey.trim()
+                  void save(patch, 'Server connection saved')
+                }}
               >
                 Save
               </button>

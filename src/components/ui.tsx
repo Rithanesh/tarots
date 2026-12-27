@@ -31,6 +31,28 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
   return <div className="flex items-center justify-between mb-4 gap-3 flex-wrap"><h1 className="h1">{title}</h1><div className="flex gap-2 flex-wrap">{children}</div></div>
 }
 
+/** Hover/focus info icon tooltip showing what a reading or feature is for. */
+export function InfoTip({ text, label = 'About this reading' }: { text: string; label?: string }) {
+  return (
+    <span className="relative inline-flex items-center group align-middle" onClick={(e) => e.stopPropagation()}>
+      <span
+        tabIndex={0}
+        role="img"
+        aria-label={`${label}: ${text}`}
+        className="w-4 h-4 rounded-full border border-[var(--line)] bg-[var(--panel2)] text-[10px] leading-none grid place-items-center text-[var(--muted)] hover:border-[var(--gold)] hover:text-[var(--gold)] focus-visible:border-[var(--gold)] focus-visible:text-[var(--gold)] cursor-help transition-colors"
+      >
+        i
+      </span>
+      <span
+        role="tooltip"
+        className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute z-40 bottom-full left-1/2 -translate-x-1/2 mb-2 w-60 rounded-xl border border-[var(--gold)]/60 bg-[var(--bg)]/95 px-3 py-2 text-xs font-normal normal-case leading-snug text-[var(--text)] shadow-xl text-left"
+      >
+        {text}
+      </span>
+    </span>
+  )
+}
+
 /** Minimal, safe Markdown renderer (headings, lists, bold, italics). No HTML injection. */
 export function Markdown({ text }: { text: string }) {
   const inline = (s: string, k: string): ReactNode[] =>

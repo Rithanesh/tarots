@@ -29,12 +29,15 @@ describe('card data', () => {
 })
 
 describe('spreads', () => {
-  it('ships the seven MVP modes plus two adult spreads as valid JSON files', () => {
+  it('ships all built-in modes as valid JSON files with valid combo card IDs', () => {
     const files = readdirSync('src/data/spreads')
-    expect(files).toHaveLength(9)
+    expect(files).toHaveLength(18)
     const modes = files.map((f) => SpreadSchema.parse(JSON.parse(readFileSync(`src/data/spreads/${f}`, 'utf8'))).mode)
-    expect(new Set(modes).size).toBe(8) // adult spreads share one mode
+    expect(new Set(modes).size).toBe(16) // adult spreads share 'adult', tantric spreads share 'tantric'
     for (const m of modes) expect(MODES).toContain(m)
+    const cardIds = new Set(bundledContent().cards.map((c) => c.id))
+    const combos = JSON.parse(readFileSync('src/data/combinations.json', 'utf8')) as { cards: string[] }[]
+    for (const co of combos) for (const id of co.cards) expect(cardIds.has(id), id).toBe(true)
   })
   it('rejects a spread whose positions do not match cardCount', () => {
     const bad = { id: 'x', name: 'x', mode: 'question', description: 'x', cardCount: 2, positions: [{ label: 'a', description: 'a', hint: 'a', x: 1, y: 1 }], suggestedQuestions: [] }

@@ -14,18 +14,17 @@ const content = bundledContent()
 const cards = content.cards.map((c) => ({ id: c.id, name: c.name }))
 const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 2)])
 
-describe('adult spreads and readings are gated per profile', () => {
-  it('hidden and unusable until enabled; hidden again when disabled', () => {
+describe('adult decks are gated per profile while spreads stay visible', () => {
+  it('all reading spreads stay visible regardless of adult_enabled', () => {
     const { pm } = makeManager(); const s = pm.open(pm.create({ name: 'A' }).id)
-    expect(s.listSpreads().filter((x) => x.adult)).toHaveLength(0)
-    expect(() => s.createReading({ spreadId: 'adult-desire' })).toThrow(/Unknown spread/)
-    s.setSetting('adult_enabled', 'true')
-    expect(s.listSpreads().filter((x) => x.adult).map((x) => x.id).sort()).toEqual(['adult-desire', 'adult-shared'])
+    expect(s.listSpreads().some((x) => x.id === 'adult-desire')).toBe(true)
+    expect(s.listSpreads().some((x) => x.id === 'tantric-energy')).toBe(true)
+    expect(s.listSpreads().some((x) => x.id === 'tantric-union')).toBe(true)
     const made = s.createReading({ spreadId: 'adult-desire', question: 'What do I want?' }); if (!made.ok) throw new Error()
     const id = made.reading.id; s.shuffle(id); for (let i = 0; i < 4; i++) s.pick(id, i); s.revealAll(id); s.interpret(id)
     expect(s.listReadings()).toHaveLength(1)
     s.setSetting('adult_enabled', 'false')
-    expect(s.listReadings()).toHaveLength(0); expect(s.findUnfinished()).toBeNull()
+    expect(s.listReadings()).toHaveLength(1)
   })
   it('one profile enabling it does not affect another', () => {
     const { pm } = makeManager(); const a = pm.create({ name: 'A' }), b = pm.create({ name: 'B' })

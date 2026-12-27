@@ -3,11 +3,19 @@ import type { ReadingRecord } from './types'
 
 export type PdfTemplate = 'parchment' | 'celestial' | 'botanical' | 'minimal'
 
+export interface PdfCardThumb {
+  position: string
+  name: string
+  reversed: boolean
+  dataUri: string
+}
+
 export interface PdfMeta {
   template?: PdfTemplate
   spreadName?: string
   date?: string
   readingType?: string
+  thumbnails?: PdfCardThumb[]
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -77,6 +85,8 @@ const PDF_THEMES: Record<PdfTemplate, { bg: string; surface: string; ink: string
   }
 }
 
+const SAFE_DATA_URI = /^data:image\/(svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+
 /** Self-contained tarot-styled printable HTML (no scripts, no remote content) used for PDF export. */
 export function readingToHtml(md: string, meta: PdfMeta = {}): string {
   const tpl: PdfTemplate = meta.template && meta.template in PDF_THEMES ? meta.template : 'parchment'
@@ -107,7 +117,7 @@ export function readingToHtml(md: string, meta: PdfMeta = {}): string {
 <html>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <style>
   @page {
     size: A4;
@@ -211,6 +221,31 @@ export function readingToHtml(md: string, meta: PdfMeta = {}): string {
     letter-spacing: 0.03em;
   }
   .doc-footer .accent { color: ${t.accent}; }
+  .thumb-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 10px 0 16px;
+    break-inside: avoid;
+  }
+  .thumb {
+    width: 68px;
+    text-align: center;
+    font-size: 9px;
+    line-height: 1.25;
+    color: ${t.muted};
+  }
+  .thumb img {
+    width: 62px;
+    height: auto;
+    border-radius: 5px;
+    border: 1px solid ${t.border};
+    display: block;
+    margin: 0 auto 3px;
+  }
+  .thumb img.rev { transform: rotate(180deg); }
+  .thumb strong { display: block; color: ${t.ink}; font-weight: 600; font-size: 9px; }
 </style>
 </head>
 <body>
@@ -219,6 +254,7 @@ export function readingToHtml(md: string, meta: PdfMeta = {}): string {
       <span class="brand">✦ ${headLeft}</span>
       <span class="meta">${headRight}</span>
     </header>
+    ${meta.thumbnails && meta.thumbnails.length > 0 ? `<div class="thumb-row">${meta.thumbnails.filter((th) => SAFE_DATA_URI.test(th.dataUri)).map((th) => `<div class="thumb"><img class="${th.reversed ? 'rev' : ''}" src="${th.dataUri}" alt="${esc(th.name)}"><strong>${esc(th.name)}${th.reversed ? ' ↺' : ''}</strong><span>${esc(th.position)}</span></div>`).join('')}</div>` : ''}
     <main>
       ${body.join('\n      ')}
     </main>

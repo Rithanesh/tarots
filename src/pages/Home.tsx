@@ -3,21 +3,28 @@ import type { DailyCard, Insights, ReadingRecord } from '@shared/types'
 import { api, errMsg, todayLocal } from '@/lib/api'
 import {
   buildOfflinePeriodSummary,
-  getPendingSummaries,
-  markSummaryDone,
+  computePendingSummaries,
   purgeMonthDailyStorage,
-  saveDailyDrawn,
   type PendingSummary
 } from '@/lib/dailySummary'
 import { useApp } from '@/stores/app'
 import { CardImage, ReversedBadge } from '@/components/CardImage'
-import { PageHeader } from '@/components/ui'
+import { InfoTip, PageHeader } from '@/components/ui'
 
 function splitDailyReflection(text: string): { body: string; reflect: string | null } {
   const m = /\n\s*Reflect:\s*([\s\S]+)$/i.exec(text.trim())
   if (m) return { body: text.slice(0, m.index).trim(), reflect: m[1].trim() }
   return { body: text.trim(), reflect: null }
 }
+
+const BEGIN_ITEMS: { spread?: string; icon: string; label: string; tip: string }[] = [
+  { spread: 'question', icon: '✦', label: 'Ask a question (3 cards)', tip: 'A quick 3-card check-in: heart of the situation, challenge, and supportive guidance.' },
+  { spread: 'tantric-energy', icon: '❋', label: 'Tantric Energy & Presence', tip: 'Mindful, embodied 5-card reading on grounding, vital flow, heart, witness awareness, and integration.' },
+  { spread: 'yes-no', icon: '◐', label: 'Yes / No tendency', tip: 'Single-card leaning with reasoning for straightforward reflective questions.' },
+  { spread: 'love', icon: '♡', label: 'Love reading', tip: '5-card spread exploring how you show up, what your heart wants, what helps, what to watch, and next step.' },
+  { spread: 'celtic-cross', icon: '✚', label: 'Celtic Cross (10 cards)', tip: 'The classic 10-card deep dive mapping the full inner and outer picture of a situation.' },
+  { spread: 'month-ahead', icon: '☽', label: 'Month ahead', tip: 'One overall monthly theme plus a card for each of the next four weeks.' }
+]
 
 export function Home() {
   const { profile, go, flash, cardById, settings } = useApp()
@@ -35,11 +42,13 @@ export function Home() {
   const profileId = profile?.id ?? 'default'
   const today = todayLocal()
   const drawnKey = `daily-drawn:${profileId}:${today}`
-  const cacheKey = (d: DailyCard) => `daily-ai:${profileId}:${today}:${d.cardId}:${d.isReversed}`
 
-  const refreshPending = useCallback(() => {
-    setPending(getPendingSummaries(profileId, today))
-  }, [profileId, today])
+  const refreshPending = useCallback(async () => {
+    try {
+      const [draws, done] = await Promise.all([api.daily.list(), api.daily.doneSummaries()])
+      setPending(computePendingSummaries(draws, done, today))
+    } catch { /* ignore */ }
+  }, [today])
 
   const readDailyWithAi = useCallback(async (d: DailyCard) => {
     setAiBusy(true)
@@ -48,7 +57,7 @@ export function Home() {
       const res = await api.ai.daily({ cardId: d.cardId, isReversed: d.isReversed, date: today })
       if (res.ok) {
         setAiText(res.text)
-        try { localStorage.setItem(cacheKey(d), res.text) } catch { /* ignore quota */ }
+        await api.daily.saveReflection({ date: today, cardId: d.cardId, isReversed: d.isReversed, text: res.text, source: 'ai' }).catch(() => undefined)
       } else {
         setAiNote(`AI unavailable (${res.reason}). Showing the offline meaning.`)
       }
@@ -57,18 +66,26 @@ export function Home() {
     } finally {
       setAiBusy(false)
     }
-  }, [today, profileId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [today])
 
   const revealDaily = useCallback(async (autoAi: boolean) => {
     const d = await api.daily.get({ date: today })
-    saveDailyDrawn(profileId, { date: today, cardId: d.cardId, isReversed: d.isReversed })
+    try { localStorage.setItem(drawnKey, '1') } catch { /* ignore */ }
     setDaily(d)
     setShown(true)
     setAiNote(null)
-    let cached: string | null = null
-    try { cached = localStorage.getItem(cacheKey(d)) } catch { cached = null }
-    if (cached) {
-      setAiText(cached)
+    const saved = await api.daily.getReflection({ date: today }).catch(() => null)
+    if (saved?.text) {
+      setAiText(saved.text)
+      return
+    }
+    // One-time seamless check for any legacy localStorage reflection.
+    const legacyKey = `daily-ai:${profileId}:${today}:${d.cardId}:${d.isReversed}`
+    let legacy: string | null = null
+    try { legacy = localStorage.getItem(legacyKey) } catch { legacy = null }
+    if (legacy) {
+      setAiText(legacy)
+      void api.daily.saveReflection({ date: today, cardId: d.cardId, isReversed: d.isReversed, text: legacy, source: 'ai' }).catch(() => undefined)
       return
     }
     setAiText(null)
@@ -77,23 +94,26 @@ export function Home() {
     if (autoAi && status.ready && settings.ai_enabled !== 'false') {
       void readDailyWithAi(d)
     }
-  }, [today, profileId, settings.ai_enabled, readDailyWithAi]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [today, drawnKey, profileId, settings.ai_enabled, readDailyWithAi])
 
   useEffect(() => {
     api.readings.unfinished().then(setUnfinished).catch(() => undefined)
     api.insights.get({ today }).then(setInsights).catch(() => undefined)
     api.ai.status().then((s) => setModelReady(s.ready)).catch(() => undefined)
-    refreshPending()
-    let alreadyDrawn = false
-    try { alreadyDrawn = !!localStorage.getItem(drawnKey) } catch { alreadyDrawn = false }
-    if (alreadyDrawn) {
-      void revealDaily(false).catch(() => undefined)
-    }
+    void refreshPending()
+    // Automatically show today's card if already persisted in SQLite or localStorage.
+    void api.daily.list().then((draws) => {
+      const hasToday = draws.some((d) => d.date === today)
+      let localDrawn = false
+      try { localDrawn = !!localStorage.getItem(drawnKey) } catch { localDrawn = false }
+      if (hasToday || localDrawn) void revealDaily(false).catch(() => undefined)
+    }).catch(() => undefined)
   }, [today, drawnKey, revealDaily, refreshPending])
 
   const draw = async () => {
     try {
       await revealDaily(true)
+      void refreshPending()
     } catch (e) {
       flash(errMsg(e))
     }
@@ -124,13 +144,15 @@ export function Home() {
         tags: [`${s.period}-summary`, 'daily-cards', s.key]
       })
 
-      markSummaryDone(profileId, s)
-      // Only delete raw daily cache entries after a COMPLETED MONTH's summary is safely saved.
-      if (s.period === 'monthly') purgeMonthDailyStorage(profileId, s.key)
-      refreshPending()
+      await api.daily.markSummaryDone({ period: s.period, key: s.key, journalId: entry.id })
+      if (s.period === 'monthly') {
+        await api.daily.purgeMonth({ ym: s.key })
+        purgeMonthDailyStorage(profileId, s.key)
+      }
+      await refreshPending()
       flash(
         s.period === 'monthly'
-          ? `Saved ${s.label} summary to Journal and cleared raw daily cache.`
+          ? `Saved ${s.label} summary to Journal and cleared raw daily reflections.`
           : `Saved ${s.label} summary to Journal.`
       )
       go('journal', { open: String(entry.id) })
@@ -167,7 +189,7 @@ export function Home() {
                 <p className="muted text-xs mt-0.5">
                   {s.cards.length} daily draw{s.cards.length === 1 ? '' : 's'} logged.
                   {s.period === 'monthly'
-                    ? ' Save the report to your Journal to archive it and clear that month’s temporary daily cache.'
+                    ? ' Save the report to your Journal to archive it and clear that month’s raw daily reflections.'
                     : ' Save a weekly reflection to your Journal (daily data stays until the month ends).'}
                 </p>
               </div>
@@ -254,10 +276,12 @@ export function Home() {
         <section className="panel">
           <h2 className="h2 mb-3">Begin</h2>
           <div className="grid gap-2">
-            <button className="btn justify-start" onClick={() => go('new', { spread: 'question' })}>✦ Ask a question (3 cards)</button>
-            <button className="btn justify-start" onClick={() => go('new', { spread: 'yes-no' })}>◐ Yes / No tendency</button>
-            <button className="btn justify-start" onClick={() => go('new', { spread: 'love' })}>♡ Love reading</button>
-            <button className="btn justify-start" onClick={() => go('new', { spread: 'month-ahead' })}>☽ Month ahead</button>
+            {BEGIN_ITEMS.map((item) => (
+              <button key={item.spread} className="btn justify-between" onClick={() => go('new', { spread: item.spread! })}>
+                <span className="flex items-center gap-2"><span>{item.icon}</span><span>{item.label}</span></span>
+                <InfoTip text={item.tip} label={`About ${item.label}`} />
+              </button>
+            ))}
             <button className="btn justify-start" onClick={() => go('new')}>All spreads…</button>
           </div>
         </section>
@@ -267,7 +291,7 @@ export function Home() {
           <h2 className="h2 mb-2">Your reading patterns</h2>
           <p className="muted text-sm mb-2">Just a look at what has shown up. These are descriptions, not predictions.</p>
           <div className="flex gap-6 flex-wrap text-sm">
-            <div><strong>{insights.totalReadings}</strong> readings</div>
+            <div><strong>{insights.totalReadings}</strong> reading{insights.totalReadings === 1 ? '' : 's'}</div>
             {settings.streak_enabled === 'true' && <div><strong>{insights.streak}</strong> day streak</div>}
             <div>Major Arcana: <strong>{Math.round(insights.majorRatio * 100)}%</strong></div>
             <div>Reversed: <strong>{Math.round(insights.reversedRatio * 100)}%</strong></div>

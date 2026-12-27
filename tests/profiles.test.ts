@@ -105,10 +105,10 @@ describe('migrations', () => {
     expect(db.pragma('user_version', { simple: true })).toBe(PROFILE_MIGRATIONS.at(-1)!.version)
     db.close()
   })
-  it('catalog seeds all 78 cards and 9 spreads', () => {
+  it('catalog seeds all 78 cards and 18 spreads', () => {
     const { pm } = makeManager()
     expect((pm.catalog.prepare('SELECT COUNT(*) c FROM cards').get() as { c: number }).c).toBe(78)
-    expect((pm.catalog.prepare('SELECT COUNT(*) c FROM spreads').get() as { c: number }).c).toBe(9)
+    expect((pm.catalog.prepare('SELECT COUNT(*) c FROM spreads').get() as { c: number }).c).toBe(18)
     expect(pm.content.cards).toHaveLength(78)
     // Re-opening does not reseed or duplicate.
     const pm2 = new ProfileManager(pm.rootDir)

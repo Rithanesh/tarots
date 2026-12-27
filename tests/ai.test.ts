@@ -30,7 +30,7 @@ describe('prompt safety', () => {
     expect(w).not.toMatch(/>>>.*>>>/)
   })
   it('system prompt forbids predictions and other cards', () => {
-    expect(PROMPT_VERSION).toBe('p3')
+    expect(PROMPT_VERSION).toBe('p4')
     expect(SYSTEM_PROMPT).toMatch(/Never predict death, illness, pregnancy/)
     expect(SYSTEM_PROMPT).toMatch(/ONLY the cards/)
     expect(FOLLOW_UP_SYSTEM_PROMPT).toMatch(/Never predict death, illness, pregnancy/)
@@ -74,9 +74,21 @@ describe('prompt safety', () => {
       expect(res.content.challenges).toEqual(['Rushing past feelings'])
     }
   })
+  it('matches harmless cardId variants like "The Sun (reversed)" or "sun" against drawn cards', () => {
+    const variant = good({
+      perCard: [
+        { position: 'Past', cardId: 'sun', text: 'Warmth lit your past.' },
+        { position: 'Future', cardId: 'Two of Cups (reversed)', text: 'Honest talk brings balance.' }
+      ]
+    })
+    const res = validateAiOutput(variant, drawn, content.cards)
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.content.perCard.map((p) => p.cardId)).toEqual(['the-sun', 'two-of-cups'])
+  })
   it('reading prompt lists only drawn cards and orientation', () => {
-    const p = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', depth: 'quick', cards, templateSummary: 'draft' })
+    const p = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', mode: 'tantric', style: 'poetic', depth: 'quick', cards, templateSummary: 'draft' })
     expect(p).toContain('The Sun, upright'); expect(p).toContain('Two of Cups, reversed'); expect(p).not.toContain('The Tower')
+    expect(p).toMatch(/Tantric/); expect(p).toMatch(/lyrical/)
   })
   it('follow-up prompt keeps only the last few turns', () => {
     const history = Array.from({ length: 20 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'user' | 'assistant', content: `turn-${i}` }))

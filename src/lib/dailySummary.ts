@@ -15,25 +15,16 @@ export interface PendingSummary {
 
 const drawnPrefix = (profileId: string) => `daily-drawn:${profileId}:`
 const aiPrefix = (profileId: string) => `daily-ai:${profileId}:`
-const doneKey = (profileId: string, period: 'weekly' | 'monthly', key: string) =>
-  `daily-summary-done:${profileId}:${period}:${key}`
-
-export function saveDailyDrawn(profileId: string, d: StoredDailyDraw) {
-  try {
-    localStorage.setItem(`${drawnPrefix(profileId)}${d.date}`, JSON.stringify({ cardId: d.cardId, isReversed: d.isReversed }))
-  } catch { /* ignore quota */ }
-}
 
 /** ISO week key (YYYY-Www) and Monday-Sunday bounds for a YYYY-MM-DD date string. */
 function isoWeekOf(dateStr: string): { key: string; start: string; end: string } {
   const [y, m, d] = dateStr.split('-').map(Number)
   const dt = new Date(Date.UTC(y, m - 1, d))
-  const day = dt.getUTCDay() || 7 // 1..7 (Mon..Sun)
+  const day = dt.getUTCDay() || 7
   const monday = new Date(dt)
   monday.setUTCDate(dt.getUTCDate() - (day - 1))
   const sunday = new Date(monday)
   sunday.setUTCDate(monday.getUTCDate() + 6)
-  // ISO week number from Thursday of that week
   const thursday = new Date(monday)
   thursday.setUTCDate(monday.getUTCDate() + 3)
   const yearStart = new Date(Date.UTC(thursday.getUTCFullYear(), 0, 1))
@@ -51,39 +42,20 @@ function monthLabel(ym: string): string {
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
-/** Reads stored daily draws for a profile (supports both JSON entries and legacy "1" marker entries). */
-export function listStoredDailyDraws(profileId: string): StoredDailyDraw[] {
-  const prefix = drawnPrefix(profileId)
-  const out: StoredDailyDraw[] = []
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i)
-      if (!k || !k.startsWith(prefix)) continue
-      const date = k.slice(prefix.length)
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
-      const raw = localStorage.getItem(k)
-      if (!raw || raw === '1') continue
-      try {
-        const parsed = JSON.parse(raw) as { cardId?: string; isReversed?: boolean }
-        if (typeof parsed.cardId === 'string') {
-          out.push({ date, cardId: parsed.cardId, isReversed: !!parsed.isReversed })
-        }
-      } catch { /* ignore malformed */ }
-    }
-  } catch { /* ignore storage errors */ }
-  return out.sort((a, b) => a.date.localeCompare(b.date))
-}
-
-/** Finds completed past weeks and completed past months ready to summarize and archive. */
-export function getPendingSummaries(profileId: string, todayIso: string): PendingSummary[] {
-  const draws = listStoredDailyDraws(profileId)
+/** Finds completed past weeks and completed past months ready to summarize from SQLite daily_cards rows. */
+export function computePendingSummaries(
+  draws: StoredDailyDraw[],
+  done: { period: 'weekly' | 'monthly'; key: string }[],
+  todayIso: string
+): PendingSummary[] {
   if (draws.length === 0) return []
+  const doneSet = new Set(done.map((x) => `${x.period}:${x.key}`))
   const currentMonth = todayIso.slice(0, 7)
 
   const byMonth = new Map<string, StoredDailyDraw[]>()
   const byWeek = new Map<string, { start: string; end: string; cards: StoredDailyDraw[] }>()
 
-  for (const d of draws) {
+  for (const d of [...draws].sort((a, b) => a.date.localeCompare(b.date))) {
     const ym = d.date.slice(0, 7)
     if (ym < currentMonth) {
       const list = byMonth.get(ym) ?? []
@@ -100,23 +72,17 @@ export function getPendingSummaries(profileId: string, todayIso: string): Pendin
 
   const out: PendingSummary[] = []
   for (const [ym, cards] of [...byMonth.entries()].sort()) {
-    try { if (localStorage.getItem(doneKey(profileId, 'monthly', ym))) continue } catch { /* ignore */ }
+    if (doneSet.has(`monthly:${ym}`)) continue
     out.push({ period: 'monthly', key: ym, label: monthLabel(ym), cards })
   }
   for (const [wkKey, info] of [...byWeek.entries()].sort()) {
-    try { if (localStorage.getItem(doneKey(profileId, 'weekly', wkKey))) continue } catch { /* ignore */ }
+    if (doneSet.has(`weekly:${wkKey}`)) continue
     out.push({ period: 'weekly', key: wkKey, label: `Week of ${info.start} – ${info.end}`, cards: info.cards })
   }
   return out
 }
 
-export function markSummaryDone(profileId: string, s: PendingSummary) {
-  try {
-    localStorage.setItem(doneKey(profileId, s.period, s.key), '1')
-  } catch { /* ignore */ }
-}
-
-/** Deletes raw daily-drawn and daily-ai entries for a completed month ONLY after its report is safely saved. */
+/** Removes any legacy localStorage daily cache entries for a completed month after SQLite archiving succeeds. */
 export function purgeMonthDailyStorage(profileId: string, ym: string) {
   const dp = `${drawnPrefix(profileId)}${ym}-`
   const ap = `${aiPrefix(profileId)}${ym}-`

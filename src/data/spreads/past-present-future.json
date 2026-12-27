@@ -1,0 +1,19 @@
+{
+  "id": "past-present-future",
+  "name": "Past, Present & Future",
+  "mode": "timeline",
+  "category": "Guidance",
+  "purpose": "A timeless 3-card narrative spread tracing how past experiences shape the present moment and emerging direction.",
+  "builtin": true,
+  "description": "See where you have been, where you stand now, and what is gently unfolding next.",
+  "cardCount": 3,
+  "positions": [
+    { "label": "Past", "description": "Energies, lessons, or roots leading to this moment.", "hint": "What shaped where you stand?", "x": 22, "y": 50 },
+    { "label": "Present", "description": "The core energy active right now.", "hint": "What asks for your attention today?", "x": 50, "y": 50 },
+    { "label": "Future", "description": "A likely direction or theme to prepare for.", "hint": "Tendencies shift as your choices shift.", "x": 78, "y": 50 }
+  ],
+  "suggestedQuestions": [
+    "What story is unfolding around my current situation?",
+    "How can I carry the lessons of the past forward wisely?"
+  ]
+}

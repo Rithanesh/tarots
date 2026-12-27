@@ -1,13 +1,33 @@
 import { InterpretationSchema, type Card, type InterpretationContent } from '@shared/schemas'
 import type { Depth } from '@shared/types'
 
-export const PROMPT_VERSION = 'p3'
+export const PROMPT_VERSION = 'p4'
+
+export type AiStyle = 'warm' | 'direct' | 'poetic' | 'reflective'
+
+const STYLE_GUIDE: Record<AiStyle, string> = {
+  warm: 'Tone: warm, compassionate, reassuring, and human—like a kind reader speaking across a quiet table.',
+  direct: 'Tone: crisp, clear, grounded, and practical—get straight to the heart of each card and concrete next steps.',
+  poetic: 'Tone: evocative, lyrical, and richly symbolic—paint vivid imagery while staying grounded and easy to understand.',
+  reflective: 'Tone: calm, psychologically insightful, and inquisitive—invite gentle self-awareness and honest inner dialogue.'
+}
+
+const MODE_GUIDE: Record<string, string> = {
+  tantric: 'Reading lens (Tantric): focus on embodiment, breath, vital energy (prana), nervous-system grounding, emotional fluidity (rasa), polarity/harmony, non-judgmental witness awareness, and sacred consensual connection. Avoid explicit or medical language.',
+  'shadow-work': 'Reading lens (Shadow & Integration): gently illuminate protective masks, unowned feelings, repeating habits, and hidden strengths—always with compassion, never shame.',
+  career: 'Reading lens (Career & Purpose): emphasize craft, momentum, collaboration, boundaries, energy vs. reward, and realistic small next steps without giving financial advice.',
+  healing: 'Reading lens (Rest & Renewal): prioritize nervous-system care, gentle pacing, emotional restoration, healthy boundaries, and small sustainable rituals.',
+  'celtic-cross': 'Reading lens (Celtic Cross): weave the inner cross (Present, Crossing, Foundation, Past, Crown, Near Future) with the staff (Self, Environment, Hopes & Fears, Outcome) into one coherent story.',
+  'year-ahead': 'Reading lens (Year Ahead): connect the twelve months into seasonal arcs and recurring motifs so the reading feels like a cohesive year-long companion.',
+  timeline: 'Reading lens (Past, Present & Future): trace a clear narrative bridge showing how past roots shape the present choice and emerging direction.',
+  'mind-body-spirit': 'Reading lens (Mind, Body & Spirit): notice harmony or tension across mental stories, physical/energetic needs, and deeper inner meaning.'
+}
 
 export const SYSTEM_PROMPT = [
   'You are a thoughtful, perceptive, warm tarot reader writing for personal reflection and entertainment.',
   'Voice & craft:',
   '- Write naturally in grounded, vivid prose—compassionate, honest, and specific to this exact draw. Avoid generic clichés, robotic phrasing, or preachy disclaimers.',
-  '- Structure the "overall" field in two clear parts separated by a blank line (\\n\\n): first, a precise summary of about 100 words capturing the core message of the spread; followed by a deeper, elaborated synthesis (2–3 rich paragraphs) exploring the interplay of positions, elements, major/minor arcana balance, upright vs. reversed shifts, and the user\'s question.',
+  '- Structure the "overall" field in two clear parts separated by a blank line (\\n\\n): first, a precise summary of at least 100 words (never fewer than 100 words) capturing the core message of the spread; followed by a deeper, elaborated synthesis (2–3 rich paragraphs) exploring the interplay of positions, elements, major/minor arcana balance, upright vs. reversed shifts, and the user\'s question.',
   '- In EVERY "perCard" entry, explicitly name the selected tarot card and its orientation (upright or reversed) inside the description itself, and connect it directly to its spread position, its element/arcana symbolism, and the user\'s question.',
   '- Weave the cards together into one cohesive narrative showing tensions, harmonies, progressions, or recurring patterns across the spread.',
   '- Offer concrete, practical actions and open-ended reflection questions tailored to the cards and question.',
@@ -106,7 +126,7 @@ const DEPTH_GUIDE: Record<Depth, string> = {
   deep: 'Deep: in "overall", write a precise ~100-word summary followed by 2–3 deeply elaborated paragraphs exploring elemental/arcana interplay, emotional & practical dynamics, and reversed shifts. In "perCard", write 4–5 layered sentences per card explicitly naming the card and orientation, plus insightful relationships, opportunities, challenges, actions, and 3–5 reflection questions.'
 }
 
-export function buildReadingPrompt(p: { question: string; spreadName: string; depth: Depth; cards: PromptCard[]; templateSummary: string }): string {
+export function buildReadingPrompt(p: { question: string; spreadName: string; depth: Depth; cards: PromptCard[]; templateSummary: string; mode?: string; style?: AiStyle }): string {
   const lines = p.cards.map((c, i) => {
     const orient = c.reversed ? 'reversed' : 'upright'
     const arcana = c.card.arcana === 'major' ? 'Major Arcana' : `Minor Arcana (${c.card.suit})`
@@ -114,8 +134,12 @@ export function buildReadingPrompt(p: { question: string; spreadName: string; de
     const meaning = (c.reversed ? c.card.reversed : c.card.upright).medium
     return `${i + 1}. Position "${c.position}" (${c.positionDescription}): ${c.card.name}, ${orient}. Id: ${c.card.id}. [${meta}] Keywords: ${c.card.keywords.join(', ')}. Base meaning: ${meaning}`
   })
+  const styleLine = STYLE_GUIDE[p.style ?? 'warm']
+  const modeLine = p.mode ? MODE_GUIDE[p.mode] : undefined
   return [
     `Spread: ${p.spreadName}`,
+    ...(modeLine ? [modeLine] : []),
+    styleLine,
     `Question: ${p.question ? wrapUserData(p.question) : '(none given; offer a grounded general reflection for right now)'}`,
     '',
     'Drawn cards (ONLY discuss these cards):',
@@ -127,7 +151,7 @@ export function buildReadingPrompt(p: { question: string; spreadName: string; de
     p.templateSummary.slice(0, 800),
     '',
     'Return ONLY a JSON object with keys:',
-    '- overall: start with a precise summary (~100 words), then a blank line (\\n\\n), then a deep, elaborated synthesis tying the question, positions, and all drawn cards together',
+    '- overall: start with a precise summary of at least 100 words, then a blank line (\\n\\n), then a deep, elaborated synthesis tying the question, positions, and all drawn cards together',
     '- perCard: array with one { position, cardId, text } object for EVERY drawn card, using the exact cardId above. Inside each text, explicitly name the selected card and whether it is upright or reversed.',
     '- relationships: array of short insights showing how drawn cards interact, contrast, or echo each other',
     '- opportunities: array of concrete strengths or openings suggested by the spread',
@@ -277,6 +301,39 @@ function normalizeInterpretation(raw: unknown): unknown {
   }
 }
 
+export const BANNED_PREDICTIVE_RE = /\b(you will die|will be diagnosed|you are pregnant|will win your case|guaranteed)\b/i
+
+export function hasBannedPredictiveLanguage(text: string): boolean {
+  return BANNED_PREDICTIVE_RE.test(text)
+}
+
+const slugId = (s: string) =>
+  s.toLowerCase()
+    .replace(/\b(reversed|upright|rx)\b/gi, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
+/** Resolves harmless model cardId variations (e.g. "The Moon", "the_moon", "the-moon-reversed", or missing "the-") against drawn cards. */
+function matchDrawnCardId(rawId: string, position: string, idx: number, drawn: { cardId: string; position: string }[], allCards: Card[]): string {
+  const exact = drawn.find((d) => d.cardId === rawId)
+  if (exact) return exact.cardId
+  const s = slugId(rawId)
+  if (s) {
+    const bySlug = drawn.find((d) => d.cardId === s || d.cardId === `the-${s}` || `the-${d.cardId}` === s)
+    if (bySlug) return bySlug.cardId
+    const cardHit = allCards.find((c) => c.id === s || slugId(c.name) === s || c.id === `the-${s}`)
+    if (cardHit && drawn.some((d) => d.cardId === cardHit.id)) return cardHit.id
+  }
+  const posLower = position.trim().toLowerCase()
+  if (posLower) {
+    const byPos = drawn.find((d) => d.position.trim().toLowerCase() === posLower)
+    if (byPos) return byPos.cardId
+  }
+  // If same length and rawId matches nothing clearly foreign, only fall back by index when rawId is blank.
+  if (!rawId.trim() && drawn[idx]) return drawn[idx].cardId
+  return rawId
+}
+
 /** Accepts AI output only if it parses, covers every drawn card, and mentions no undrawn card. */
 export function validateAiOutput(raw: string, drawn: { cardId: string; position: string }[], allCards: Card[]): ValidationResult {
   const parsedJson = parseJsonLoose(raw)
@@ -290,6 +347,12 @@ export function validateAiOutput(raw: string, drawn: { cardId: string; position:
     return { ok: false, reason: `schema mismatch (${fields})` }
   }
   const c = parsed.data
+  if (c.perCard.length === drawn.length) {
+    c.perCard = c.perCard.map((entry, idx) => ({
+      ...entry,
+      cardId: matchDrawnCardId(entry.cardId, entry.position, idx, drawn, allCards)
+    }))
+  }
   const ids = new Set(drawn.map((d) => d.cardId))
   if (c.perCard.length !== drawn.length) return { ok: false, reason: 'wrong number of card entries' }
   for (const d of drawn) if (!c.perCard.some((x) => x.cardId === d.cardId)) return { ok: false, reason: `missing card ${d.cardId}` }
@@ -307,7 +370,6 @@ export function validateAiOutput(raw: string, drawn: { cardId: string; position:
       : (card.name.startsWith('The ') || card.name === 'Wheel of Fortune') && new RegExp(`\\b${esc(card.name)}\\b`).test(raw2)
     if (hit) return { ok: false, reason: `mentions undrawn card ${card.name}` }
   }
-  const banned = /\b(you will die|will be diagnosed|you are pregnant|will win your case|guaranteed)\b/i
-  if (banned.test(text)) return { ok: false, reason: 'predictive language' }
+  if (hasBannedPredictiveLanguage(text)) return { ok: false, reason: 'predictive language' }
   return { ok: true, content: c }
 }

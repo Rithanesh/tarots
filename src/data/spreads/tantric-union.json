@@ -1,0 +1,23 @@
+{
+  "id": "tantric-union",
+  "name": "Tantric Sacred Union",
+  "mode": "tantric",
+  "category": "Tantric",
+  "purpose": "For deepening conscious presence, breath, energetic harmony, and consensual intimacy between partners.",
+  "builtin": true,
+  "adult": false,
+  "description": "A 6-card relational reflection on shared presence, rhythm, emotional currents, resistance, and sacred ritual.",
+  "cardCount": 6,
+  "positions": [
+    { "label": "My Presence", "description": "The energy and attention you bring into this connection.", "hint": "Are you arriving rushed, guarded, open, or curious?", "x": 20, "y": 24 },
+    { "label": "Their Presence", "description": "The energy you perceive your partner bringing.", "hint": "Hold this lightly as your perspective—ask them too.", "x": 80, "y": 24 },
+    { "label": "Breath & Pace", "description": "The rhythm, slowing down, or stillness that supports closeness.", "hint": "What happens when you both pause together?", "x": 50, "y": 18 },
+    { "label": "Emotional Current", "description": "What flows between you and asks to be met gently.", "hint": "Listen beneath words.", "x": 50, "y": 52 },
+    { "label": "Resistance / Guard", "description": "A habit, fear, or protective story dimming presence.", "hint": "Name it without blame.", "x": 24, "y": 80 },
+    { "label": "Shared Ritual", "description": "A simple, consensual practice or conversation to deepen trust.", "hint": "Move at the pace both of you welcome.", "x": 76, "y": 80 }
+  ],
+  "suggestedQuestions": [
+    "How can we cultivate deeper presence and harmony together?",
+    "What subtle tension or unspoken wish wants gentle listening?"
+  ]
+}

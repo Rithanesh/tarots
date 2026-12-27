@@ -1,0 +1,26 @@
+{
+  "id": "celtic-cross",
+  "name": "Celtic Cross",
+  "mode": "celtic-cross",
+  "category": "Deep",
+  "purpose": "The classic 10-card deep-dive spread mapping the heart of a situation, influences, inner stance, and long-term arc.",
+  "builtin": true,
+  "description": "A comprehensive 10-card classic exploring situation, influences, psyche, and unfolding direction.",
+  "cardCount": 10,
+  "positions": [
+    { "label": "Present", "description": "The central energy of the situation right now.", "hint": "Where everything converges.", "x": 34, "y": 50 },
+    { "label": "Crossing", "description": "What challenges, supports, or cuts across the present.", "hint": "The friction or catalyst at the center.", "x": 50, "y": 50 },
+    { "label": "Foundation", "description": "Deep roots, subconscious factors, or past causes.", "hint": "What lies beneath the surface.", "x": 34, "y": 82 },
+    { "label": "Recent Past", "description": "Energies that are just passing away.", "hint": "What you are stepping out of.", "x": 14, "y": 50 },
+    { "label": "Crown", "description": "Conscious goals, aspirations, or the best possible focus.", "hint": "What you are aiming toward.", "x": 34, "y": 18 },
+    { "label": "Near Future", "description": "What is likely approaching in the short term.", "hint": "The next immediate chapter.", "x": 64, "y": 50 },
+    { "label": "Self", "description": "Your attitude, role, and internal posture.", "hint": "How you meet this moment.", "x": 86, "y": 86 },
+    { "label": "Environment", "description": "External influences, people, and surroundings.", "hint": "What surrounds your choices.", "x": 86, "y": 63 },
+    { "label": "Hopes & Fears", "description": "What you deeply long for or worry about.", "hint": "Desire and fear often share a coin.", "x": 86, "y": 40 },
+    { "label": "Outcome", "description": "The emerging direction if current paths continue.", "hint": "A reflective mirror, never fixed fate.", "x": 86, "y": 17 }
+  ],
+  "suggestedQuestions": [
+    "What is the fuller picture around this chapter of my life?",
+    "What deeper forces are shaping this decision?"
+  ]
+}

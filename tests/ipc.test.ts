@@ -48,7 +48,7 @@ describe('ipc dispatch', () => {
     const p = await data(call('profiles:create', { name: 'Ada' }))
     await data(call('profiles:open', { id: p.id }))
     expect((await data(call('catalog:cards'))).length).toBe(78)
-    expect((await data(call('catalog:spreads'))).length).toBe(7)
+    expect((await data(call('catalog:spreads'))).length).toBe(18)
     const made = await data(call('readings:create', { spreadId: 'yes-no', question: 'Should I go?' }))
     expect(made.ok).toBe(true)
     const id = made.reading.id

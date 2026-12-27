@@ -126,7 +126,9 @@ export function ReadingFlow() {
     if (left <= 0) return
     const taken = new Set(reading.picks)
     const avail = Array.from({ length: reading.deckSize }, (_, i) => i).filter((i) => !taken.has(i))
-    const chosen = avail[Math.floor(Math.random() * avail.length)]
+    const arr = new Uint32Array(1)
+    crypto.getRandomValues(arr)
+    const chosen = avail[arr[0] % avail.length]
     if (chosen !== undefined) await pick(chosen)
   }
 

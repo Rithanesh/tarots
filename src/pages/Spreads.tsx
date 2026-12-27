@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import type { Spread } from '@shared/types'
 import { api, errMsg } from '@/lib/api'
 import { useApp } from '@/stores/app'
-import { Field, Modal, PageHeader } from '@/components/ui'
+import { Field, InfoTip, Modal, PageHeader } from '@/components/ui'
+import { spreadCategoryOf, spreadPurposeOf } from './NewReading'
 
 export function Spreads() {
   const { flash, go } = useApp()
@@ -12,7 +13,15 @@ export function Spreads() {
   return (
     <div className="max-w-4xl"><PageHeader title="Spreads"><button className="btn btn-primary" onClick={() => setCreating(true)}>＋ Custom spread</button></PageHeader>
       <ul className="grid md:grid-cols-2 gap-3">{spreads.map((s) => (
-        <li key={s.id} className="panel"><div className="font-semibold">{s.name} <span className="chip ml-1">{s.cardCount}</span> {!s.builtin && <span className="chip">custom</span>}</div><p className="muted text-sm mb-2">{s.description}</p>
+        <li key={s.id} className="panel">
+          <div className="font-semibold flex items-center gap-1.5 flex-wrap mb-1">
+            <span>{s.name}</span>
+            <InfoTip text={spreadPurposeOf(s)} label={`About ${s.name}`} />
+            <span className="chip">{s.cardCount}</span>
+            <span className="chip">{spreadCategoryOf(s)}</span>
+            {!s.builtin && <span className="chip">custom</span>}
+          </div>
+          <p className="muted text-sm mb-2">{s.description}</p>
           <ol className="text-sm list-decimal pl-5 mb-3">{s.positions.map((p) => <li key={p.label}>{p.label}</li>)}</ol>
           <div className="flex gap-2"><button className="btn btn-primary !py-1" onClick={() => go('new', { spread: s.id })}>Use</button>
             {!s.builtin && <button className="btn btn-danger !py-1" onClick={async () => { try { await api.spreads.removeCustom({ id: s.id }); void load() } catch (e) { flash(errMsg(e)) } }}>Delete</button>}</div></li>))}</ul>

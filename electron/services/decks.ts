@@ -129,7 +129,6 @@ export class DeckService {
     if (cardId === 'back') m.back = { file, alt }
     else m.cards[cardId] = { file, alt, custom: opts.custom ?? true, source: opts.source ?? 'user file' } as DeckManifest['cards'][string]
     if (opts.provenance) (m.images ??= []).push({ cardId, ...opts.provenance })
-    m.ext = ext === 'svg' ? m.ext : m.ext
     this.save(deckId, m)
     return ext
   }

@@ -110,10 +110,10 @@ export function Settings() {
               <label className="flex gap-2 items-center"><input type="checkbox" checked={settings.streak_enabled === 'true'} onChange={(e) => setSetting('streak_enabled', String(e.target.checked))} /> Show daily streak on Home (off by default; no pressure)</label>
             </Sec>
           )}
-          {matches('pdf export template parchment celestial botanical minimal header footer') && (
+          {matches('pdf export template parchment celestial botanical minimal header footer thumbnails') && (
             <Sec title="PDF export template">
               <p className="muted text-sm mb-3">Choose a tarot-styled design for exported PDF readings. Every template includes decorated headers, footers, the reading date, and spread type.</p>
-              <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="PDF export template">
+              <div className="grid gap-3 sm:grid-cols-2 mb-3" role="radiogroup" aria-label="PDF export template">
                 {PDF_TEMPLATES.map((tpl) => {
                   const active = pdfTpl === tpl.id
                   return (
@@ -139,6 +139,14 @@ export function Settings() {
                   )
                 })}
               </div>
+              <label className="flex gap-2 items-center text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.pdf_thumbnails !== 'false'}
+                  onChange={(e) => setSetting('pdf_thumbnails', String(e.target.checked))}
+                />
+                Include mini card images in exported PDFs
+              </label>
             </Sec>
           )}
         </>
@@ -216,6 +224,14 @@ function AiSettings() {
     <Sec title="AI model (optional)">
       <p className="muted text-sm mb-3">The app works fully offline without AI. If you add a model, readings can be written more personally, all on this Mac. If the model fails, you keep the offline reading.</p>
       <label className="flex gap-2 items-center mb-3"><input type="checkbox" checked={settings.ai_enabled !== 'false'} onChange={(e) => setSetting('ai_enabled', String(e.target.checked))} /> Write readings with the AI model automatically</label>
+      <Field label="AI reading voice / style" hint="Guides how your connected model phrases readings.">
+        <select className="input" value={settings.ai_style || 'warm'} onChange={(e) => setSetting('ai_style', e.target.value)}>
+          <option value="warm">Warm &amp; gentle — reassuring, compassionate voice</option>
+          <option value="direct">Direct &amp; practical — concise, grounded clarity</option>
+          <option value="poetic">Poetic &amp; symbolic — lyrical imagery and depth</option>
+          <option value="reflective">Psychological &amp; reflective — thoughtful self-inquiry</option>
+        </select>
+      </Field>
       <AiConnection />
       <h3 className="font-semibold mb-1">Local model files</h3>
       {hw && <p className="text-sm mb-3">This Mac: {hw.totalRamGb} GB memory, {hw.cores} cores ({hw.arch}). Suggested size: <strong>{hw.suggestedTier}</strong>.</p>}
@@ -256,7 +272,7 @@ function AdultSection() {
   }
   return (
     <Sec title="Adult content (18+)">
-      <p className="muted text-sm mb-3">Off by default and set per profile. When on, you get mature, consent-centered spreads and can build art decks from free-licensed images. When off, none of it is listed, loaded or searchable.</p>
+      <p className="muted text-sm mb-3">Off by default and set per profile. When on, 18+ card decks are shown and you can build art decks from free-licensed images. When off, adult decks are hidden and blocked. All reading spreads remain available to every profile.</p>
       <label className="flex gap-2 items-center mb-2"><input type="checkbox" checked={on} onChange={(e) => (e.target.checked ? setConfirm(true) : setSetting('adult_enabled', 'false'))} /> Show adult content in “{profile?.name}”</label>
       {on && <div className="mt-3">
         <p className="text-sm mb-2">Build a deck from images found on the web. Only public-domain or Creative Commons files from Wikimedia Commons are used, with a safety filter. Copyrighted commercial decks are never scraped: add images you own in Deck studio instead.</p>

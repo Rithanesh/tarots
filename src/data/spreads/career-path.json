@@ -1,0 +1,20 @@
+{
+  "id": "career-path",
+  "name": "Career & Purpose",
+  "mode": "career",
+  "category": "Career",
+  "purpose": "Ideal for work decisions, creative projects, role transitions, and clarifying what brings fulfilling momentum.",
+  "builtin": true,
+  "description": "Examine your current path, hidden strengths, friction points, and next grounded step.",
+  "cardCount": 4,
+  "positions": [
+    { "label": "Current Path", "description": "Where your work, craft, or calling stands right now.", "hint": "Look honestly at energy vs. reward.", "x": 18, "y": 50 },
+    { "label": "Hidden Strength", "description": "A skill, mindset, or asset you may be underusing.", "hint": "What comes more naturally than you realize?", "x": 40, "y": 50 },
+    { "label": "Friction / Block", "description": "What drains momentum or needs clearer boundaries.", "hint": "External constraint or internal habit?", "x": 62, "y": 50 },
+    { "label": "Next Move", "description": "A practical step that builds purposeful traction.", "hint": "Start small and verifiable.", "x": 84, "y": 50 }
+  ],
+  "suggestedQuestions": [
+    "What should I focus on in my career or creative work right now?",
+    "What is holding back my momentum at work?"
+  ]
+}

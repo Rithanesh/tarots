@@ -100,6 +100,11 @@ describe('template reader', () => {
     const r = templateReading(ctx('quick', ['the-sun'], [], 'question', 'Will I get cancer?'))
     expect(r.notice).toMatch(/cannot predict/)
   })
+  it('tantric mode adds mindfulness/embodiment lens and notice', () => {
+    const out = templateReading(ctx('standard', ['ace-of-cups'], [false], 'tantric', 'Presence?'))
+    expect(out.notice).toMatch(/Tantric/)
+    expect(out.perCard[0].text).toMatch(/Tantric lens/)
+  })
   it('detects patterns', () => {
     const p = analyze(ctx('quick', ['two-of-cups', 'ten-of-cups', 'queen-of-cups', 'king-of-cups', 'two-of-wands', 'the-sun']).draw)
     expect(p.dominantSuit).toBe('cups'); expect(p.courtCards).toHaveLength(2); expect(p.repeatedNumbers[0].number).toBe(2)

@@ -97,5 +97,25 @@ CREATE TABLE custom_spreads (id TEXT PRIMARY KEY, json TEXT NOT NULL, created_at
 CREATE INDEX idx_readings_created ON readings(created_at DESC);
 CREATE INDEX idx_drawn_card ON drawn_cards(card_id);
 `
+  },
+  {
+    version: 2,
+    sql: `
+CREATE TABLE daily_reflections (
+  date TEXT PRIMARY KEY,
+  card_id TEXT NOT NULL,
+  is_reversed INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'ai',
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE period_summaries (
+  period TEXT NOT NULL CHECK (period IN ('weekly','monthly')),
+  period_key TEXT NOT NULL,
+  journal_id INTEGER REFERENCES journal_entries(id) ON DELETE SET NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (period, period_key)
+);
+`
   }
 ]

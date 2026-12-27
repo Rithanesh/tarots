@@ -25,7 +25,7 @@ export function DeckStudio() {
         <div className="flex gap-2 flex-wrap mb-3">
           <button className="btn" onClick={() => { setName(`${deck.name} copy`); setDlg('clone') }}>Clone…</button>
           {deck.userDeck && <><button className="btn" onClick={() => { setName(deck.name); setDlg('rename') }}>Rename</button><button className="btn btn-danger" onClick={() => setDlg('delete')}>Delete</button></>}
-          <button className="btn" disabled={!!fetching} onClick={async () => { const id = deck.id; await fetchImages(); setDeckId(useApp.getState().settings.deck_id || id) }}>{missing ? `Find ${missing} missing online` : 'Search online for missing'}</button>
+          <button className="btn" disabled={!!fetching} onClick={async () => { await fetchImages(deck.id); await load() }}>{missing ? `Find ${missing} missing online` : 'Search online for missing'}</button>
           {deck.userDeck && <button className="btn" onClick={() => setOpen('back')}>Card back…</button>}
         </div>
       </div>

@@ -33,9 +33,19 @@ export async function backupCurrentProfile(pm: ProfileManager, destPath: string,
   } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
 
+const MAX_BACKUP_UNCOMPRESSED = 250 * 1024 * 1024
+
 /** Restores into a NEW profile. An existing profile is never overwritten. */
 export function restoreProfile(pm: ProfileManager, zipPath: string): ProfileSummary {
-  const entries = unzipSync(new Uint8Array(readFileSync(zipPath)))
+  let totalUncompressed = 0
+  const entries = unzipSync(new Uint8Array(readFileSync(zipPath)), {
+    filter: (file) => {
+      if (!SAFE_ENTRY.test(file.name) || file.name.includes('..')) throw new Error(`Backup contains an unsafe entry: ${file.name}`)
+      totalUncompressed += file.originalSize
+      if (totalUncompressed > MAX_BACKUP_UNCOMPRESSED) throw new Error('Backup exceeds maximum allowed extracted size')
+      return true
+    }
+  })
   for (const name of Object.keys(entries)) if (!SAFE_ENTRY.test(name) || name.includes('..')) throw new Error(`Backup contains an unsafe entry: ${name}`)
   if (!entries['manifest.json'] || !entries['profile.db']) throw new Error('Backup is missing required files')
   const manifest = ManifestSchema.parse(JSON.parse(Buffer.from(entries['manifest.json']).toString('utf8')))

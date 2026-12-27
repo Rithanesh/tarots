@@ -1,0 +1,20 @@
+{
+  "id": "shadow-work",
+  "name": "Shadow & Integration",
+  "mode": "shadow-work",
+  "category": "Deep",
+  "purpose": "For compassionate self-inquiry: noticing protective masks, hidden patterns, unowned strengths, and gentle integration.",
+  "builtin": true,
+  "description": "Meet hidden patterns with curiosity and turn insight into self-compassion.",
+  "cardCount": 4,
+  "positions": [
+    { "label": "The Mask", "description": "The role, habit, or armor you show the world.", "hint": "What does this mask protect?", "x": 50, "y": 18 },
+    { "label": "The Shadow", "description": "An ignored feeling, fear, or unowned desire beneath the surface.", "hint": "Greet it without harsh judgment.", "x": 22, "y": 52 },
+    { "label": "The Lesson", "description": "What this tension is gently trying to teach you.", "hint": "Every shadow guards a need or strength.", "x": 78, "y": 52 },
+    { "label": "Integration", "description": "A kind, grounded way to bring this part of you into the light.", "hint": "Small honesty beats sudden overhaul.", "x": 50, "y": 82 }
+  ],
+  "suggestedQuestions": [
+    "What hidden pattern am I ready to understand with kindness?",
+    "What part of myself have I been keeping tucked away?"
+  ]
+}

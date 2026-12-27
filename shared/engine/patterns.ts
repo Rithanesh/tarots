@@ -42,7 +42,7 @@ export function analyze(draw: DrawnWithCard[]): Patterns {
     if (entries[1] && entries[1][1] === entries[0][1]) return null
     return entries[0][0]
   }
-  const score = tone.positive - tone.challenging - (reversedCount > draw.length / 2 ? 0 : 0)
+  const score = tone.positive - tone.challenging
   const overallTone = draw.length === 0 ? 'balanced' : score > 0 && tone.positive >= tone.challenging + 1 ? 'hopeful' : score < 0 ? 'challenging' : 'balanced'
   return {
     suitCounts, elementCounts, majorCount,

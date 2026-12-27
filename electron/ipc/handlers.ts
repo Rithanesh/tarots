@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { IPC, type Channel, type In, type Reply, type CreateReadingResult } from '@shared/ipc'
 import { templateReading } from '@shared/engine/reader'
-import { readingToMarkdown, readingToHtml, type PdfTemplate } from '@shared/export'
+import { readingToMarkdown, readingToHtml, type PdfCardThumb, type PdfTemplate } from '@shared/export'
 import { DISCLAIMER } from '@shared/engine/safety'
 import type { ProfileManager } from '../services/profiles'
 import type { DeckService } from '../services/decks'
@@ -15,7 +15,8 @@ import { OpenAiClient, validateOpenAiUrl, pickOpenAiModel } from '../services/ai
 import type { ImageFetcher, PoolSpec } from '../services/imageFetcher'
 import { renderArtCredits } from '@shared/credits'
 import { totalmem } from 'node:os'
-import type { PromptCard } from '../services/ai/prompt'
+import type { AiStyle, PromptCard } from '../services/ai/prompt'
+import { sniffImage } from '../services/imageSafety'
 
 export interface Deps {
   pm: ProfileManager
@@ -49,15 +50,19 @@ const POOL_PRESETS: Record<'kamasutra' | 'shunga' | 'erotic-art', PoolSpec> = {
 export function createHandlers(d: Deps): HandlerMap {
   let fetchAbort: AbortController | null = null
   const S = () => d.pm.requireSession()
-  const cardOf = (id: string) => d.pm.content.cardById.get(id)!
+  const cardOf = (id: string) => {
+    const c = d.pm.content.cardById.get(id)
+    if (!c) throw new Error('Unknown card')
+    return c
+  }
 
-  function promptCards(readingId: string): { cards: PromptCard[]; spreadName: string; question: string; depth: 'quick' | 'standard' | 'deep'; summary: string } {
+  function promptCards(readingId: string): { cards: PromptCard[]; spreadName: string; mode: string; question: string; depth: 'quick' | 'standard' | 'deep'; summary: string } {
     const s = S(); const r = s.getReading(readingId)
     if (!r || !['revealed', 'interpreted', 'saved'].includes(r.state)) throw new Error('Reveal all cards first')
     const spread = s.getSpreadFor(readingId)
     const cards: PromptCard[] = r.cards.map((c) => ({ position: spread.positions[c.positionIndex].label, positionDescription: spread.positions[c.positionIndex].description, card: cardOf(c.cardId), reversed: c.isReversed }))
     const t = templateReading({ seed: readingId, mode: r.mode, question: r.question, depth: r.depth, spread, draw: cards.map((c) => ({ card: c.card, reversed: c.reversed, position: c.position })), combos: d.pm.content.combos })
-    return { cards, spreadName: spread.name, question: r.question, depth: r.depth, summary: `${t.overall} ${t.perCard.map((p) => p.text).join(' ')}` }
+    return { cards, spreadName: spread.name, mode: r.mode, question: r.question, depth: r.depth, summary: `${t.overall} ${t.perCard.map((p) => p.text).join(' ')}` }
   }
   const readingText = (readingId: string) => { const p = promptCards(readingId); return `${p.spreadName}. Question: ${p.question || 'none'}. ` + p.cards.map((c) => `${c.position}: ${c.card.name}${c.reversed ? ' (reversed)' : ''}`).join('; ') }
 
@@ -100,6 +105,12 @@ export function createHandlers(d: Deps): HandlerMap {
     'readings:unfinished': () => S().findUnfinished(),
 
     'daily:get': ({ date }) => S().getDailyCard(date),
+    'daily:list': () => S().listDailyCards(),
+    'daily:getReflection': ({ date }) => S().getDailyReflection(date),
+    'daily:saveReflection': (i) => S().saveDailyReflection(i),
+    'daily:doneSummaries': () => S().listDoneSummaries(),
+    'daily:markSummaryDone': ({ period, key, journalId }) => S().markSummaryDone(period, key, journalId),
+    'daily:purgeMonth': ({ ym }) => S().purgeDailyMonth(ym),
     'favorites:list': () => S().listFavorites(),
     'favorites:toggle': ({ cardId }) => S().toggleFavorite(cardId),
     'favorites:note': ({ cardId, note }) => S().setCardNote(cardId, note),
@@ -124,13 +135,35 @@ export function createHandlers(d: Deps): HandlerMap {
       const badge = r.interpretation.source === 'ai' ? 'AI' : 'Rules'
       const md = readingToMarkdown(r, spread, d.pm.content.cardById, r.interpretation.content, badge)
       const template = (s.getSettings().pdf_template || 'parchment') as PdfTemplate
+      const wantThumbs = s.getSettings().pdf_thumbnails !== 'false'
+      const thumbnails: PdfCardThumb[] = []
+      if (wantThumbs && r.cards.length <= 12) {
+        for (const c of r.cards) {
+          const hit = d.decks.resolve(r.deckId || s.getSettings().deck_id || 'arcana-original', c.cardId)
+          if (!hit) continue
+          try {
+            const bytes = readFileSync(hit.path)
+            if (bytes.byteLength > 250_000) continue
+            const sniffed = sniffImage(bytes)
+            if (!sniffed) continue
+            const mime = sniffed === 'svg' ? 'image/svg+xml' : sniffed === 'jpg' ? 'image/jpeg' : `image/${sniffed}`
+            thumbnails.push({
+              position: spread.positions[c.positionIndex]?.label ?? `Pos ${c.positionIndex + 1}`,
+              name: d.pm.content.cardById.get(c.cardId)?.name ?? c.cardId,
+              reversed: c.isReversed,
+              dataUri: `data:${mime};base64,${bytes.toString('base64')}`
+            })
+          } catch { /* skip unreadable thumb */ }
+        }
+      }
       const path = await d.ui.saveFile(`tarot-reading-${new Date(r.createdAt).toISOString().slice(0, 10)}.pdf`, [{ name: 'PDF', extensions: ['pdf'] }])
       if (!path) return false
       const html = readingToHtml(md, {
         template,
         spreadName: spread.name,
         date: new Date(r.createdAt).toLocaleString(),
-        readingType: `${spread.name} · ${badge} (${r.depth})`
+        readingType: `${spread.name} · ${badge} (${r.depth})`,
+        thumbnails
       })
       writeFileSync(path, await d.ui.htmlToPdf(html)); return true
     },
@@ -164,7 +197,8 @@ export function createHandlers(d: Deps): HandlerMap {
       const session = S(); const jobId = randomUUID()
       const p = promptCards(readingId)
       const resolved = await d.aiConn.resolve(); const modelPath = resolved.ref; const modelId = resolved.label || null
-      void d.ai.generateReading({ jobId, modelPath, question: p.question, spreadName: p.spreadName, depth: p.depth, cards: p.cards, templateSummary: p.summary, allCards: d.pm.content.cards, onToken: (text) => d.emit('ai:token', { jobId, readingId, text }) })
+      const style = (session.getSettings().ai_style || 'warm') as AiStyle
+      void d.ai.generateReading({ jobId, modelPath, question: p.question, spreadName: p.spreadName, mode: p.mode, style, depth: p.depth, cards: p.cards, templateSummary: p.summary, allCards: d.pm.content.cards, onToken: (text) => d.emit('ai:token', { jobId, readingId, text }) })
         .then((out) => {
           if (session.isClosed) return // profile switched mid-job: discard
           if (out.source === 'ai') {
@@ -223,15 +257,22 @@ export function createHandlers(d: Deps): HandlerMap {
       return out
     },
     'ai:messages': ({ readingId }) => S().listMessages(readingId),
-    'ai:connGet': () => d.aiConn.get(),
-    'ai:connSet': async (i) => { await d.ai.unload(); return d.aiConn.set(i) },
+    'ai:connGet': () => {
+      const c = d.aiConn.get()
+      return { ...c, openaiApiKey: null, hasOpenAiApiKey: !!c.openaiApiKey }
+    },
+    'ai:connSet': async (i) => {
+      await d.ai.unload()
+      const next = d.aiConn.set(i)
+      return { ...next, openaiApiKey: null, hasOpenAiApiKey: !!next.openaiApiKey }
+    },
     'ai:connDetect': async ({ kind, url, apiKey, allowRemote }) => {
       if (kind === 'openai') {
         if (url === undefined) return d.aiConn.detectOpenAi(true)
         const cur = d.aiConn.get()
         const base = validateOpenAiUrl(url, allowRemote ?? cur.allowRemote)
         try {
-          const cl = new OpenAiClient(base, apiKey !== undefined ? apiKey : cur.openaiApiKey)
+          const cl = new OpenAiClient(base, apiKey !== undefined && apiKey !== null && apiKey !== '' ? apiKey : cur.openaiApiKey)
           const models = await cl.models()
           return { reachable: true, version: null, models, suggested: pickOpenAiModel(models) }
         } catch (e) {

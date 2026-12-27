@@ -6,7 +6,16 @@ let bad = 0
 const fail = (m: string) => { console.error('FAIL', m); bad++ }
 const cards = (JSON.parse(readFileSync('src/data/cards.json', 'utf8')) as unknown[]).map((c) => CardSchema.parse(c))
 if (cards.length !== 78 || new Set(cards.map((c) => c.id)).size !== 78) fail('need 78 unique cards')
-for (const f of readdirSync('src/data/spreads')) { const r = SpreadSchema.safeParse(JSON.parse(readFileSync(`src/data/spreads/${f}`, 'utf8'))); if (!r.success) fail(`spread ${f}`) }
+const cardIds = new Set(cards.map((c) => c.id))
+const spreadIds = new Set<string>()
+for (const f of readdirSync('src/data/spreads')) {
+  const r = SpreadSchema.safeParse(JSON.parse(readFileSync(`src/data/spreads/${f}`, 'utf8')))
+  if (!r.success) fail(`spread ${f}`)
+  else if (spreadIds.has(r.data.id)) fail(`duplicate spread id: ${r.data.id}`)
+  else spreadIds.add(r.data.id)
+}
+const combos = JSON.parse(readFileSync('src/data/combinations.json', 'utf8')) as { cards: [string, string]; text: string }[]
+for (const co of combos) for (const id of co.cards) if (!cardIds.has(id)) fail(`unknown card id in combinations.json: ${id}`)
 const { files } = generateDeck(cards)
 if (Object.keys(files).length !== 79) fail('deck needs 78 cards + back')
 for (const c of cards) if (readFileSync(`assets/decks/arcana-original/${c.id}.svg`, 'utf8') !== files[`${c.id}.svg`]) fail(`stale deck art: ${c.id} (run npm run gen:deck)`)

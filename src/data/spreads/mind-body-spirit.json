@@ -1,0 +1,19 @@
+{
+  "id": "mind-body-spirit",
+  "name": "Mind, Body & Spirit",
+  "mode": "mind-body-spirit",
+  "category": "Wellness",
+  "purpose": "A quick holistic alignment check across thoughts, physical/nervous-system state, and inner sense of meaning.",
+  "builtin": true,
+  "description": "Check in with your thoughts, physical needs, and deeper inner compass.",
+  "cardCount": 3,
+  "positions": [
+    { "label": "Mind", "description": "What occupies your thoughts, beliefs, or mental focus.", "hint": "What story is loudest right now?", "x": 22, "y": 50 },
+    { "label": "Body", "description": "What your body, rest, energy, and senses are signaling.", "hint": "What simple physical care would help?", "x": 50, "y": 50 },
+    { "label": "Spirit", "description": "What nourishes your meaning, values, and quiet intuition.", "hint": "What feels quietly true beneath the noise?", "x": 78, "y": 50 }
+  ],
+  "suggestedQuestions": [
+    "What do my mind, body, and spirit need most today?",
+    "Where am I out of sync with myself right now?"
+  ]
+}

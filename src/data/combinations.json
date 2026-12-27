@@ -21,7 +21,7 @@
   { "cards": ["king-of-cups", "queen-of-cups"], "text": "Emotional maturity and empathy together make a steady, caring pairing." },
   { "cards": ["page-of-swords", "knight-of-swords"], "text": "Quick minds and quick words. Think before charging ahead." },
   { "cards": ["the-star", "the-sun"], "text": "Hope grows into confidence. Healing is turning into joy." },
-  { "cards": ["the-wheel-of-fortune", "the-fool"], "text": "Change arrives with an invitation to start again openly." },
+  { "cards": ["wheel-of-fortune", "the-fool"], "text": "Change arrives with an invitation to start again openly." },
   { "cards": ["the-hierophant", "the-lovers"], "text": "Shared values and commitment give a choice its foundation." },
   { "cards": ["nine-of-cups", "ten-of-cups"], "text": "Personal contentment extends into shared fulfillment." },
   { "cards": ["eight-of-pentacles", "three-of-pentacles"], "text": "Skill and collaboration build something worth being proud of." }

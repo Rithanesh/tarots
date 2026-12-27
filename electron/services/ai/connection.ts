@@ -40,7 +40,7 @@ export class AiConnection {
     const next = ConnectionSchema.parse({ ...this.get(), ...patch })
     next.ollamaUrl = validateOllamaUrl(next.ollamaUrl, next.allowRemote)
     next.openaiUrl = validateOpenAiUrl(next.openaiUrl, next.allowRemote)
-    writeFileSync(this.file, JSON.stringify(next, null, 1))
+    writeFileSync(this.file, JSON.stringify(next, null, 1), { mode: 0o600 })
     this.cache = null
     this.openaiCache = null
     return next

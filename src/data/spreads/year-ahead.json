@@ -1,0 +1,28 @@
+{
+  "id": "year-ahead",
+  "name": "Year Ahead",
+  "mode": "year-ahead",
+  "category": "Deep",
+  "purpose": "A 12-card seasonal overview offering one reflective theme for each month of the coming year—great as a saved PDF keepsake.",
+  "builtin": true,
+  "description": "One card for each of the next twelve months to trace the rhythm of your year.",
+  "cardCount": 12,
+  "positions": [
+    { "label": "Month 1", "description": "Theme and focus for month 1.", "hint": "Opening note.", "x": 14, "y": 18 },
+    { "label": "Month 2", "description": "Theme and focus for month 2.", "hint": "Early momentum.", "x": 38, "y": 18 },
+    { "label": "Month 3", "description": "Theme and focus for month 3.", "hint": "Seasonal shift.", "x": 62, "y": 18 },
+    { "label": "Month 4", "description": "Theme and focus for month 4.", "hint": "Fresh growth.", "x": 86, "y": 18 },
+    { "label": "Month 5", "description": "Theme and focus for month 5.", "hint": "Steady unfolding.", "x": 14, "y": 50 },
+    { "label": "Month 6", "description": "Theme and focus for month 6.", "hint": "Mid-year checkpoint.", "x": 38, "y": 50 },
+    { "label": "Month 7", "description": "Theme and focus for month 7.", "hint": "High energy or pause.", "x": 62, "y": 50 },
+    { "label": "Month 8", "description": "Theme and focus for month 8.", "hint": "Harvesting effort.", "x": 86, "y": 50 },
+    { "label": "Month 9", "description": "Theme and focus for month 9.", "hint": "Refining direction.", "x": 14, "y": 82 },
+    { "label": "Month 10", "description": "Theme and focus for month 10.", "hint": "Deeper perspective.", "x": 38, "y": 82 },
+    { "label": "Month 11", "description": "Theme and focus for month 11.", "hint": "Letting go & gratitude.", "x": 62, "y": 82 },
+    { "label": "Month 12", "description": "Theme and focus for month 12.", "hint": "Closing the circle.", "x": 86, "y": 82 }
+  ],
+  "suggestedQuestions": [
+    "What themes will guide each month of my year ahead?",
+    "How can I pace my energy across the coming twelve months?"
+  ]
+}
