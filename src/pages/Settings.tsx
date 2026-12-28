@@ -16,7 +16,7 @@ type SettingsTab = 'general' | 'decks' | 'ai' | 'profile' | 'about'
 const TABS: { id: SettingsTab; label: string; keywords: string }[] = [
   { id: 'general', label: 'General', keywords: 'appearance theme dark light motion readings reversal depth streak pdf template export parchment celestial botanical minimal' },
   { id: 'decks', label: 'Decks', keywords: 'default deck studio clone custom image web wikimedia adult 18+ kamasutra shunga' },
-  { id: 'ai', label: 'AI Model', keywords: 'ai model bionic lm studio ollama openai gguf download url sha-256 threads context temperature tokens idle unload' },
+  { id: 'ai', label: 'AI Model', keywords: 'ai model bionic lm studio ollama openai anthropic claude gemini openrouter deepseek groq cloud api key custom gguf download url sha-256 threads context temperature tokens idle unload' },
   { id: 'profile', label: 'Profile & Data', keywords: 'profile pin name backup restore zip switch data privacy' },
   { id: 'about', label: 'About', keywords: 'about credits licenses version privacy disclaimer' }
 ]
@@ -53,7 +53,7 @@ export function Settings() {
     matches('default deck images wikimedia') ||
     matches('deck studio clone customize') ||
     matches('adult content 18+ kamasutra shunga erotic') ||
-    matches('ai model bionic lm studio ollama openai gguf download url sha-256 threads context temperature tokens idle unload') ||
+    matches('ai model bionic lm studio ollama openai anthropic claude gemini openrouter deepseek groq cloud api key custom gguf download url sha-256 threads context temperature tokens idle unload') ||
     matches('profile and data backup restore pin switch') ||
     matches('about credits licenses version privacy')
 
@@ -100,7 +100,7 @@ export function Settings() {
           {matches('appearance theme dark light reduce motion') && (
             <Sec title="Appearance">
               <Field label="Theme"><select className="input" value={settings.theme} onChange={(e) => setSetting('theme', e.target.value)}><option value="dark">Dark</option><option value="light">Light</option></select></Field>
-              <Field label="Reduce motion" hint="“System” follows your macOS accessibility setting."><select className="input" value={settings.reduced_motion} onChange={(e) => setSetting('reduced_motion', e.target.value)}><option value="system">Follow system</option><option value="on">Always reduce</option><option value="off">Never reduce</option></select></Field>
+              <Field label="Reduce motion" hint="“System” follows your OS accessibility setting."><select className="input" value={settings.reduced_motion} onChange={(e) => setSetting('reduced_motion', e.target.value)}><option value="system">Follow system</option><option value="on">Always reduce</option><option value="off">Never reduce</option></select></Field>
             </Sec>
           )}
           {matches('readings reversed cards depth daily streak') && (
@@ -171,11 +171,11 @@ export function Settings() {
         </>
       )}
 
-      {showTab('ai') && matches('ai model bionic lm studio ollama openai gguf download url sha-256 threads context temperature tokens idle unload') && <AiSettings />}
+      {showTab('ai') && matches('ai model bionic lm studio ollama openai anthropic claude gemini openrouter deepseek groq cloud api key custom gguf download url sha-256 threads context temperature tokens idle unload') && <AiSettings />}
 
       {showTab('profile') && matches('profile and data backup restore pin switch') && (
         <Sec title="Profile and data">
-          <p className="mb-3">Everything lives on this Mac in a separate database per profile. Nothing is sent anywhere.</p>
+          <p className="mb-3">Everything lives on this computer in a separate database per profile. Nothing is sent anywhere.</p>
           <div className="flex gap-2 flex-wrap"><button className="btn" onClick={() => setEditing(true)}>Edit “{profile?.name}”</button><button className="btn" onClick={backup}>Back up this profile…</button><button className="btn" onClick={restore}>Restore from backup…</button><button className="btn" onClick={() => leaveProfile()}>Switch profile</button></div>
           <p className="muted text-xs mt-2">Backups are zip files and do not include the PIN. Restoring always creates a new profile.</p>
         </Sec>
@@ -222,7 +222,7 @@ function AiSettings() {
   const patch = async (p: Partial<ModelSettings>) => { try { setMs(await api.ai.setSettings(p)) } catch (e) { flash(errMsg(e)) } }
   return (
     <Sec title="AI model (optional)">
-      <p className="muted text-sm mb-3">The app works fully offline without AI. If you add a model, readings can be written more personally, all on this Mac. If the model fails, you keep the offline reading.</p>
+      <p className="muted text-sm mb-3">The app works fully offline without AI. If you add a model, readings can be written more personally, all on this computer. If the model fails, you keep the offline reading.</p>
       <label className="flex gap-2 items-center mb-3"><input type="checkbox" checked={settings.ai_enabled !== 'false'} onChange={(e) => setSetting('ai_enabled', String(e.target.checked))} /> Write readings with the AI model automatically</label>
       <Field label="AI reading voice / style" hint="Guides how your connected model phrases readings.">
         <select className="input" value={settings.ai_style || 'warm'} onChange={(e) => setSetting('ai_style', e.target.value)}>
@@ -234,7 +234,7 @@ function AiSettings() {
       </Field>
       <AiConnection />
       <h3 className="font-semibold mb-1">Local model files</h3>
-      {hw && <p className="text-sm mb-3">This Mac: {hw.totalRamGb} GB memory, {hw.cores} cores ({hw.arch}). Suggested size: <strong>{hw.suggestedTier}</strong>.</p>}
+      {hw && <p className="text-sm mb-3">This computer: {hw.totalRamGb} GB memory, {hw.cores} cores ({hw.arch}). Suggested size: <strong>{hw.suggestedTier}</strong>.</p>}
       <ul className="space-y-2 mb-3">{models.map((m) => (
         <li key={m.id} className="panel !p-3"><div className="flex justify-between gap-2 flex-wrap"><div><div className="font-semibold">{m.name} {selected === m.fileName && <span className="chip chip-on">in use</span>}</div><div className="muted text-xs">{m.tier} · {gb(m.sizeBytes)} · {m.license}</div></div>
           <div className="flex gap-2 items-center">
@@ -254,7 +254,7 @@ function AiSettings() {
         <Field label={`CPU threads: ${ms.threads}`}><input type="range" min={1} max={Math.max(2, hw?.cores ?? 8)} value={ms.threads} onChange={(e) => patch({ threads: Number(e.target.value) })} className="w-full" /></Field>
         <Field label={`Context length: ${ms.contextLength}`}><input type="range" min={1024} max={16384} step={1024} value={ms.contextLength} onChange={(e) => patch({ contextLength: Number(e.target.value) })} className="w-full" /></Field>
         <Field label={`Creativity (temperature): ${ms.temperature.toFixed(2)}`}><input type="range" min={0} max={1.5} step={0.05} value={ms.temperature} onChange={(e) => patch({ temperature: Number(e.target.value) })} className="w-full" /></Field>
-        <Field label={`Max length (tokens): ${ms.maxTokens}`}><input type="range" min={200} max={3000} step={100} value={ms.maxTokens} onChange={(e) => patch({ maxTokens: Number(e.target.value) })} className="w-full" /></Field>
+        <Field label={`Max length (tokens): ${ms.maxTokens}`}><input type="range" min={200} max={8000} step={200} value={Math.min(8000, ms.maxTokens)} onChange={(e) => patch({ maxTokens: Number(e.target.value) })} className="w-full" /></Field>
         <Field label={`Unload after idle: ${ms.idleUnloadMinutes === 0 ? 'never' : ms.idleUnloadMinutes + ' min'}`}><input type="range" min={0} max={60} step={5} value={ms.idleUnloadMinutes} onChange={(e) => patch({ idleUnloadMinutes: Number(e.target.value) })} className="w-full" /></Field>
         <button className="btn" onClick={() => api.ai.unload().then(() => flash('Model unloaded'))}>Unload model now</button></details>}
     </Sec>
@@ -279,7 +279,7 @@ function AdultSection() {
         <div className="flex gap-2 flex-wrap"><button className="btn" disabled={busy} onClick={() => build('kamasutra')}>Kama Sutra art</button><button className="btn" disabled={busy} onClick={() => build('shunga')}>Shunga prints</button><button className="btn" disabled={busy} onClick={() => build('erotic-art')}>Classical erotic art</button>
           {busy && <button className="btn" onClick={() => api.decks.cancelFetch()}>Cancel</button>}</div>
         {prog && <p role="status" className="muted text-sm mt-2">Searching and downloading… {prog.total > 0 && `${prog.done} of ${prog.total}`}</p>}
-        <p className="muted text-xs mt-2">Tip: give this profile a PIN (Profile and data) if others use this Mac. Images are stored only on this Mac.</p></div>}
+        <p className="muted text-xs mt-2">Tip: give this profile a PIN (Profile and data) if others use this computer. Images are stored only on this computer.</p></div>}
       {confirm && <Modal title="Adult content" onClose={() => setConfirm(false)}>
         <p className="mb-3">This unlocks mature themes and sexually explicit art from public sources. Only continue if you are 18 or older (or the age of majority where you live) and choose to see it.</p>
         <div className="flex justify-end gap-2"><button className="btn" onClick={() => setConfirm(false)}>Cancel</button><button className="btn btn-primary" onClick={() => { setConfirm(false); void setSetting('adult_enabled', 'true') }}>I am an adult and want this</button></div></Modal>}

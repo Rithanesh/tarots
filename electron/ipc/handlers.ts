@@ -181,7 +181,8 @@ export function createHandlers(d: Deps): HandlerMap {
     'ai:status': async () => {
       const r = await d.aiConn.resolve()
       const [oll, oai] = await Promise.all([d.aiConn.detect(), d.aiConn.detectOpenAi()])
-      return { ready: !!r.ref, label: r.label, via: r.via, note: r.note, loaded: d.ai.loadedModel !== null, selected: d.models.selected(), enabled: d.pm.current?.getSettings().ai_enabled === 'true', ollamaReachable: oll.reachable, openaiReachable: oai.reachable }
+      const cloudConfigured = d.aiConn.get().cloudProfiles.length > 0
+      return { ready: !!r.ref, label: r.label, via: r.via, note: r.note, loaded: d.ai.loadedModel !== null, selected: d.models.selected(), enabled: d.pm.current?.getSettings().ai_enabled === 'true', ollamaReachable: oll.reachable, openaiReachable: oai.reachable, cloudConfigured }
     },
     'ai:models': () => d.models.list(),
     'ai:hardware': () => detectHardware(),
@@ -257,15 +258,20 @@ export function createHandlers(d: Deps): HandlerMap {
       return out
     },
     'ai:messages': ({ readingId }) => S().listMessages(readingId),
-    'ai:connGet': () => {
-      const c = d.aiConn.get()
-      return { ...c, openaiApiKey: null, hasOpenAiApiKey: !!c.openaiApiKey }
-    },
+    'ai:connGet': () => d.aiConn.publicConfig(),
     'ai:connSet': async (i) => {
       await d.ai.unload()
-      const next = d.aiConn.set(i)
-      return { ...next, openaiApiKey: null, hasOpenAiApiKey: !!next.openaiApiKey }
+      return d.aiConn.publicConfig(d.aiConn.set(i))
     },
+    'ai:cloudSave': async (i) => {
+      await d.ai.unload()
+      return d.aiConn.publicConfig(d.aiConn.saveCloudProfile(i))
+    },
+    'ai:cloudDelete': async ({ id }) => {
+      await d.ai.unload()
+      return d.aiConn.publicConfig(d.aiConn.deleteCloudProfile(id))
+    },
+    'ai:cloudTest': async (i) => d.aiConn.testCloud(i),
     'ai:connDetect': async ({ kind, url, apiKey, allowRemote }) => {
       if (kind === 'openai') {
         if (url === undefined) return d.aiConn.detectOpenAi(true)

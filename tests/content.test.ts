@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { bundledContent } from '../electron/services/content'
 import { CardSchema, SpreadSchema } from '@shared/schemas'
 import { MODES } from '@shared/schemas'
+import { cardIdFromTitle } from '@shared/commons'
 import { readdirSync, readFileSync } from 'node:fs'
 
 describe('card data', () => {
@@ -42,5 +43,8 @@ describe('spreads', () => {
   it('rejects a spread whose positions do not match cardCount', () => {
     const bad = { id: 'x', name: 'x', mode: 'question', description: 'x', cardCount: 2, positions: [{ label: 'a', description: 'a', hint: 'a', x: 1, y: 1 }], suggestedQuestions: [] }
     expect(SpreadSchema.safeParse(bad).success).toBe(false)
+  })
+  it('maps Wikimedia RWS Wheel of Fortune title to canonical wheel-of-fortune id', () => {
+    expect(cardIdFromTitle('File:RWS Tarot 10 Wheel of Fortune.jpg')).toBe('wheel-of-fortune')
   })
 })

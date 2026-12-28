@@ -33,7 +33,7 @@ export function pickModel(models: OllamaModel[], ramBytes: number): { name: stri
     return sb - sa || a.name.localeCompare(b.name)
   })
   const best = ranked[0]
-  return { name: best.name, reason: fits.length ? 'Fits in memory and suits short readings.' : 'Smallest installed chat model (it may be too large for this Mac).' }
+  return { name: best.name, reason: fits.length ? 'Fits in memory and suits short readings.' : 'Smallest installed chat model (it may be too large for this computer).' }
 }
 
 export class OllamaClient {
@@ -61,7 +61,8 @@ export class OllamaClient {
       let nl: number
       while ((nl = buf.indexOf('\n')) >= 0) {
         const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1); if (!line) continue
-        const j = JSON.parse(line) as { message?: { content?: string }; error?: string; done?: boolean }
+        let j: { message?: { content?: string }; error?: string; done?: boolean }
+        try { j = JSON.parse(line) } catch { continue }
         if (j.error) throw new Error(j.error)
         const t = j.message?.content ?? ''; if (t) { out += t; onToken(t) }
       }

@@ -2,7 +2,7 @@
   "name": "tarot-desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Offline-first tarot desktop app (macOS). Hobby project.",
+  "description": "Offline-first tarot desktop app (macOS & Windows). Hobby project.",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -17,7 +17,12 @@
     "validate": "tsx scripts/validate-content.ts",
     "bench": "tsx scripts/bench-models.ts",
     "rebuild": "electron-builder install-app-deps",
-    "dist": "npm run gen:deck && npm run build && electron-builder --mac"
+    "build:icons": "node scripts/build-icons.mjs",
+    "dist": "npm run gen:deck && npm run build && electron-builder --mac",
+    "dist:mac": "npm run gen:deck && npm run build && electron-builder --mac",
+    "dist:win": "npm run gen:deck && npm run build && electron-builder --win",
+    "dist:win:nsis": "npm run gen:deck && npm run build && electron-builder --win nsis",
+    "dist:win:portable": "npm run gen:deck && npm run build && electron-builder --win portable"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",

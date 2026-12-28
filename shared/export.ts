@@ -94,7 +94,13 @@ export function readingToHtml(md: string, meta: PdfMeta = {}): string {
   const lines = md.split('\n')
   const body: string[] = []
   let list = false
-  const inline = (s: string) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
+  const inline = (s: string) =>
+    esc(s)
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/__([^_\n]+)__/g, '<strong>$1</strong>')
+      .replace(/`([^`\n]+)`/g, '<span class="term">$1</span>')
+      .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+      .replace(/(?<!\w)_([^_\n]+)_(?!\w)/g, '<em>$1</em>')
 
   for (const l of lines) {
     if (list && !l.startsWith('- ')) { body.push('</ul>'); list = false }
@@ -246,6 +252,7 @@ export function readingToHtml(md: string, meta: PdfMeta = {}): string {
   }
   .thumb img.rev { transform: rotate(180deg); }
   .thumb strong { display: block; color: ${t.ink}; font-weight: 600; font-size: 9px; }
+  .term { color: ${t.accent}; background: ${t.quoteBg}; border-radius: 4px; padding: 0 4px; font-weight: 500; }
 </style>
 </head>
 <body>

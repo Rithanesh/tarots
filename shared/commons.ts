@@ -14,7 +14,7 @@ export function licenseRejection(l: LicenseInfo): string | null {
 
 const SUITS_MAP: Record<string, string> = { wands: 'wands', cups: 'cups', swords: 'swords', pents: 'pentacles' }
 const RANK = ['', 'ace', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'page', 'knight', 'queen', 'king']
-const MAJOR_IDS = ['the-fool', 'the-magician', 'the-high-priestess', 'the-empress', 'the-emperor', 'the-hierophant', 'the-lovers', 'the-chariot', 'strength', 'the-hermit', 'the-wheel-of-fortune', 'justice', 'the-hanged-man', 'death', 'temperance', 'the-devil', 'the-tower', 'the-star', 'the-moon', 'the-sun', 'judgement', 'the-world']
+const MAJOR_IDS = ['the-fool', 'the-magician', 'the-high-priestess', 'the-empress', 'the-emperor', 'the-hierophant', 'the-lovers', 'the-chariot', 'strength', 'the-hermit', 'wheel-of-fortune', 'justice', 'the-hanged-man', 'death', 'temperance', 'the-devil', 'the-tower', 'the-star', 'the-moon', 'the-sun', 'judgement', 'the-world']
 
 /** Maps Commons RWS file titles like "RWS Tarot 00 Fool.jpg" / "Wands01.jpg" / "Pents12.jpg" to card ids. */
 export function cardIdFromTitle(title: string): string | null {

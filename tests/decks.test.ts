@@ -128,6 +128,8 @@ describe('web image fetcher', () => {
     await expect(f.download({ cardId: 'the-sun', imageUrl: 'http://upload.wikimedia.org/a.jpg', pageUrl: '', title: '', license: '', licenseUrl: '', author: '' })).rejects.toThrow(/not allowed/)
     const html = new ImageFetcher(d, (async () => new Response('<html>nope</html>', { headers: { 'content-length': '17' } })) as unknown as typeof fetch, 0)
     await expect(html.download({ cardId: 'the-sun', imageUrl: 'https://upload.wikimedia.org/a.jpg', pageUrl: '', title: '', license: '', licenseUrl: '', author: '' })).rejects.toThrow(/not a safe image/)
+    const redir = new ImageFetcher(d, (async () => new Response(null, { status: 302, headers: { location: 'https://evil.example/ssrf' } })) as unknown as typeof fetch, 0)
+    await expect(redir.download({ cardId: 'the-sun', imageUrl: 'https://upload.wikimedia.org/a.jpg', pageUrl: '', title: '', license: '', licenseUrl: '', author: '' })).rejects.toThrow(/not allowed/)
   })
   it('reports a friendly error when offline', async () => {
     const d = svc(); const bare = d.editableCopyOf('arcana-original', 'X')

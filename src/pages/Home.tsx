@@ -9,7 +9,7 @@ import {
 } from '@/lib/dailySummary'
 import { useApp } from '@/stores/app'
 import { CardImage, ReversedBadge } from '@/components/CardImage'
-import { InfoTip, PageHeader } from '@/components/ui'
+import { ArcaneLoader, InfoTip, PageHeader, RichInline } from '@/components/ui'
 
 function splitDailyReflection(text: string): { body: string; reflect: string | null } {
   const m = /\n\s*Reflect:\s*([\s\S]+)$/i.exec(text.trim())
@@ -85,7 +85,9 @@ export function Home() {
     try { legacy = localStorage.getItem(legacyKey) } catch { legacy = null }
     if (legacy) {
       setAiText(legacy)
-      void api.daily.saveReflection({ date: today, cardId: d.cardId, isReversed: d.isReversed, text: legacy, source: 'ai' }).catch(() => undefined)
+      void api.daily.saveReflection({ date: today, cardId: d.cardId, isReversed: d.isReversed, text: legacy, source: 'ai' })
+        .then(() => { try { localStorage.removeItem(legacyKey) } catch { /* ignore */ } })
+        .catch(() => undefined)
       return
     }
     setAiText(null)
@@ -234,13 +236,21 @@ export function Home() {
               </div>
 
               {aiBusy ? (
-                <p role="status" className="muted my-3 text-sm">✦ Consulting the arcana for today…</p>
+                <ArcaneLoader
+                  compact
+                  className="my-3"
+                  phrases={[
+                    'Consulting the arcana for today…',
+                    'Reading the card’s quiet message…',
+                    'Distilling a reflection for your day…'
+                  ]}
+                />
               ) : parsed ? (
                 <>
-                  <p className="my-2 text-left leading-relaxed">{parsed.body}</p>
+                  <p className="my-2 text-left leading-relaxed"><RichInline text={parsed.body} /></p>
                   {parsed.reflect && (
                     <p className="text-sm text-left">
-                      <span className="muted">Reflect: </span>{parsed.reflect}
+                      <span className="muted">Reflect: </span><RichInline text={parsed.reflect} />
                     </p>
                   )}
                 </>

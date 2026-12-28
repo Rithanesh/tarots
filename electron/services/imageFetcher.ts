@@ -24,11 +24,27 @@ export class ImageFetcher {
     const u = new URL(url)
     if (u.protocol !== 'https:' || !ALLOWED_HOSTS.has(u.hostname)) throw new Error('Image host not allowed')
   }
+  private async fetchSafe(url: string, init: RequestInit = {}, maxRedirects = 3): Promise<Response> {
+    let cur = url
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+      this.assertHost(cur)
+      const r = await this.fetchImpl(cur, { ...init, redirect: 'manual' })
+      if (r.status >= 300 && r.status < 400) {
+        const loc = r.headers.get('location')
+        if (!loc || hop === maxRedirects) throw new Error('Too many or invalid redirects')
+        cur = new URL(loc, cur).toString()
+        continue
+      }
+      if (r.url) this.assertHost(r.url)
+      return r
+    }
+    throw new Error('Too many redirects')
+  }
   private async json(url: string): Promise<any> {
     this.assertHost(url)
     let last: unknown
     for (let i = 0; i < 3; i++) {
-      try { const r = await this.fetchImpl(url, { headers: { 'User-Agent': UA } }); if (r.ok) return await r.json(); last = new Error(`HTTP ${r.status}`) } catch (e) { last = e }
+      try { const r = await this.fetchSafe(url, { headers: { 'User-Agent': UA } }); if (r.ok) return await r.json(); last = new Error(`HTTP ${r.status}`) } catch (e) { last = e }
       await new Promise((r) => setTimeout(r, this.delayMs * 2 ** i))
     }
     throw new Error(`Could not reach Wikimedia Commons (${last instanceof Error ? last.message : 'network error'}). Check your connection.`)
@@ -112,11 +128,30 @@ export class ImageFetcher {
   }
 
   async download(c: Candidate): Promise<Uint8Array> {
-    this.assertHost(c.imageUrl)
-    const r = await this.fetchImpl(c.imageUrl, { headers: { 'User-Agent': UA } })
+    const r = await this.fetchSafe(c.imageUrl, { headers: { 'User-Agent': UA } })
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    const len = Number(r.headers.get('content-length') ?? 0); if (len > MAX_IMAGE_BYTES) throw new Error('Image too large')
-    const buf = new Uint8Array(await r.arrayBuffer())
+    const len = Number(r.headers.get('content-length') ?? 0)
+    if (len > MAX_IMAGE_BYTES) throw new Error('Image too large')
+    let buf: Uint8Array
+    if (r.body && typeof r.body.getReader === 'function') {
+      const reader = r.body.getReader()
+      const chunks: Uint8Array[] = []
+      let total = 0
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        total += value.byteLength
+        if (total > MAX_IMAGE_BYTES) {
+          await reader.cancel().catch(() => undefined)
+          throw new Error('Image too large')
+        }
+        chunks.push(value)
+      }
+      buf = Buffer.concat(chunks)
+    } else {
+      buf = new Uint8Array(await r.arrayBuffer())
+      if (buf.byteLength > MAX_IMAGE_BYTES) throw new Error('Image too large')
+    }
     if (!sniffImage(buf)) throw new Error('Downloaded file is not a safe image')
     return buf
   }

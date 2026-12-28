@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Card, DailyCard, DeckInfo, FavoriteCard, HardwareInfo, Insights, JournalEntry, ModelInfo, ModelSettings, ProfileSummary, ReadingRecord, Spread } from './types'
 import { DepthSchema } from './schemas'
+import { CLOUD_PROVIDER_IDS, type CloudProviderId } from './cloudProviders'
 
 const id = z.object({ id: z.string().min(1).max(64) })
 const tags = z.array(z.string().max(40)).max(20)
@@ -65,13 +66,32 @@ export const IPC = {
   'ai:messages': z.object({ readingId: z.string() }),
   'ai:connGet': z.undefined(),
   'ai:connSet': z.object({
-    provider: z.enum(['auto', 'ollama', 'openai', 'gguf']).optional(),
+    provider: z.enum(['auto', 'ollama', 'openai', 'gguf', 'cloud']).optional(),
     ollamaUrl: z.string().max(200).optional(),
     ollamaModel: z.string().max(200).nullable().optional(),
     openaiUrl: z.string().max(200).optional(),
     openaiModel: z.string().max(200).nullable().optional(),
     openaiApiKey: z.string().max(200).nullable().optional(),
-    allowRemote: z.boolean().optional()
+    allowRemote: z.boolean().optional(),
+    activeCloudId: z.string().max(64).nullable().optional(),
+    cloudFallback: z.boolean().optional()
+  }),
+  'ai:cloudSave': z.object({
+    id: z.string().max(64).optional(),
+    label: z.string().max(80),
+    provider: z.enum(CLOUD_PROVIDER_IDS),
+    baseUrl: z.string().max(300),
+    model: z.string().max(200).nullable(),
+    apiKey: z.string().max(400).nullable().optional(),
+    makeActive: z.boolean().optional(),
+    enableFallback: z.boolean().optional()
+  }),
+  'ai:cloudDelete': id,
+  'ai:cloudTest': z.object({
+    id: z.string().max(64).optional(),
+    provider: z.enum(CLOUD_PROVIDER_IDS),
+    baseUrl: z.string().max(300),
+    apiKey: z.string().max(400).nullable().optional()
   }),
   'ai:connDetect': z.object({
     kind: z.enum(['ollama', 'openai']).optional(),
@@ -96,9 +116,10 @@ export type In<C extends Channel> = z.infer<(typeof IPC)[C]>
 
 export type CreateReadingResult = { ok: true; reading: ReadingRecord } | { ok: false; crisis: true; message: string }
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: string }
-export interface AiStatus { ready: boolean; label: string; via: 'ollama' | 'openai' | 'gguf' | null; note?: string; loaded: boolean; selected: string | null; enabled: boolean; ollamaReachable: boolean; openaiReachable?: boolean }
+export interface CloudProfileConfig { id: string; label: string; provider: CloudProviderId; baseUrl: string; model: string | null; hasApiKey: boolean }
+export interface AiStatus { ready: boolean; label: string; via: 'ollama' | 'openai' | 'gguf' | 'cloud' | null; note?: string; loaded: boolean; selected: string | null; enabled: boolean; ollamaReachable: boolean; openaiReachable?: boolean; cloudConfigured?: boolean }
 export interface OllamaDetection { reachable: boolean; version: string | null; models: { name: string; sizeBytes: number }[]; suggested: { name: string; reason: string } | null; error?: string }
-export interface AiConnectionConfig { provider: 'auto' | 'ollama' | 'openai' | 'gguf'; ollamaUrl: string; ollamaModel: string | null; openaiUrl: string; openaiModel: string | null; openaiApiKey: string | null; hasOpenAiApiKey?: boolean; allowRemote: boolean }
+export interface AiConnectionConfig { provider: 'auto' | 'ollama' | 'openai' | 'gguf' | 'cloud'; ollamaUrl: string; ollamaModel: string | null; openaiUrl: string; openaiModel: string | null; openaiApiKey: string | null; hasOpenAiApiKey?: boolean; allowRemote: boolean; cloudProfiles: CloudProfileConfig[]; activeCloudId: string | null; cloudFallback: boolean }
 export interface DeckCardStatus { cardId: string; name: string; hasImage: boolean; customized: boolean; source: string }
 export interface FetchSummary { deckId: string; added: string[]; failed: { cardId: string; reason: string }[]; rejected: number }
 export interface ChatMessage { role: 'user' | 'assistant'; content: string; createdAt: number }
@@ -145,6 +166,7 @@ export interface Api {
     periodSummary(i: In<'ai:periodSummary'>): Promise<{ ok: true; text: string } | { ok: false; reason: string }>
     messages(i: In<'ai:messages'>): Promise<ChatMessage[]>
     connGet(): Promise<AiConnectionConfig>; connSet(i: In<'ai:connSet'>): Promise<AiConnectionConfig>; connDetect(i: In<'ai:connDetect'>): Promise<OllamaDetection>
+    cloudSave(i: In<'ai:cloudSave'>): Promise<AiConnectionConfig>; cloudDelete(i: In<'ai:cloudDelete'>): Promise<AiConnectionConfig>; cloudTest(i: In<'ai:cloudTest'>): Promise<OllamaDetection>
   }
   decks: {
     cards(i: In<'decks:cards'>): Promise<DeckCardStatus[]>; clone(i: In<'decks:clone'>): Promise<DeckInfo>; rename(i: In<'decks:rename'>): Promise<void>; delete(i: In<'decks:delete'>): Promise<void>

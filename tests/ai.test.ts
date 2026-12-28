@@ -30,7 +30,7 @@ describe('prompt safety', () => {
     expect(w).not.toMatch(/>>>.*>>>/)
   })
   it('system prompt forbids predictions and other cards', () => {
-    expect(PROMPT_VERSION).toBe('p4')
+    expect(PROMPT_VERSION).toBe('p5')
     expect(SYSTEM_PROMPT).toMatch(/Never predict death, illness, pregnancy/)
     expect(SYSTEM_PROMPT).toMatch(/ONLY the cards/)
     expect(FOLLOW_UP_SYSTEM_PROMPT).toMatch(/Never predict death, illness, pregnancy/)
@@ -51,6 +51,9 @@ describe('prompt safety', () => {
     const withNewline = good({ overall: 'Line one\nline two.' }).replace('\\n', '\n')
     expect(validateAiOutput(withNewline, drawn, content.cards).ok).toBe(true)
     expect(validateAiOutput('{"overall":"cut off mid-way', drawn, content.cards)).toMatchObject({ ok: false, reason: expect.stringMatching(/cut off/) })
+    const midPerCard = '{"overall":"hi","perCard":[{"position":"Past","cardId":"the-sun","text":"Done."},{"position":"Future","cardId":"two-of-cups","text":"cut off'
+    expect(validateAiOutput(midPerCard, drawn, content.cards)).toMatchObject({ ok: false, reason: expect.stringMatching(/cut off/) })
+    expect(validateAiOutput('<think>still reasoning and ran out of tokens', drawn, content.cards)).toMatchObject({ ok: false, reason: expect.stringMatching(/cut off/) })
   })
   it('normalizes minor schema quirks like string/null arrays and snake_case card_id', () => {
     const quirky = JSON.stringify({
@@ -85,6 +88,26 @@ describe('prompt safety', () => {
     expect(res.ok).toBe(true)
     if (res.ok) expect(res.content.perCard.map((p) => p.cardId)).toEqual(['the-sun', 'two-of-cups'])
   })
+  it('does not rewrite a foreign undrawn cardId even when position matches', () => {
+    const hallucinated = good({
+      perCard: [
+        { position: 'Past', cardId: 'the-tower', text: 'Sudden disruption.' },
+        { position: 'Future', cardId: 'two-of-cups', text: 'Honest talk brings balance.' }
+      ]
+    })
+    const res = validateAiOutput(hallucinated, drawn, content.cards)
+    expect(res.ok).toBe(false)
+  })
+  it('calibrates quick, standard, and deep prompt instructions distinctly', () => {
+    const q = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', depth: 'quick', cards, templateSummary: 'x'.repeat(3000) })
+    const s = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', depth: 'standard', cards, templateSummary: 'x'.repeat(3000) })
+    const d = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', depth: 'deep', cards, templateSummary: 'x'.repeat(3000) })
+    expect(q).toContain('50–80 words'); expect(q).not.toContain('Symbolism:')
+    expect(s).toContain('~140-word opening summary')
+    expect(d).toContain('~200–300 words'); expect(d).toContain('Symbolism:')
+    expect(d.length).toBeGreaterThan(s.length)
+    expect(s.length).toBeGreaterThan(q.length)
+  })
   it('reading prompt lists only drawn cards and orientation', () => {
     const p = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', mode: 'tantric', style: 'poetic', depth: 'quick', cards, templateSummary: 'draft' })
     expect(p).toContain('The Sun, upright'); expect(p).toContain('Two of Cups, reversed'); expect(p).not.toContain('The Tower')
@@ -108,6 +131,31 @@ describe('AI output validation', () => {
   })
   it('does not flag ordinary prose such as "the sun"', () => {
     expect(validateAiOutput(good({ overall: 'Like the moon and the star above, patience helps.' }), drawn, content.cards).ok).toBe(true)
+  })
+  it('deduplicates extra perCard entries when all drawn cards are covered and reports counts otherwise', () => {
+    const withDup = good({
+      perCard: [
+        { position: 'Past', cardId: 'the-sun', text: 'Short.' },
+        { position: 'Past', cardId: 'the-sun', text: 'Joy lit your past clearly and warmly.' },
+        { position: 'Future', cardId: 'two-of-cups', text: 'Balance in a bond needs honest talk.' }
+      ]
+    })
+    const okRes = validateAiOutput(withDup, drawn, content.cards)
+    expect(okRes.ok).toBe(true)
+    if (okRes.ok) {
+      expect(okRes.content.perCard.map((p) => p.cardId)).toEqual(['the-sun', 'two-of-cups'])
+      expect(okRes.content.perCard[0].text).toBe('Joy lit your past clearly and warmly.')
+    }
+    const missing = good({ perCard: [{ position: 'Past', cardId: 'the-sun', text: 'Only one.' }] })
+    expect(validateAiOutput(missing, drawn, content.cards)).toEqual({ ok: false, reason: 'wrong number of card entries (got 1, expected 2)' })
+    const extraUnknown = good({
+      perCard: [
+        { position: 'Past', cardId: 'the-sun', text: 'Joy.' },
+        { position: 'Future', cardId: 'two-of-cups', text: 'Bond.' },
+        { position: 'Bonus', cardId: 'the-tower', text: 'Extra.' }
+      ]
+    })
+    expect(validateAiOutput(extraUnknown, drawn, content.cards)).toEqual({ ok: false, reason: 'wrong number of card entries (got 3, expected 2)' })
   })
 })
 
@@ -143,6 +191,59 @@ describe('AiReader fallback', () => {
     const p = r.generateReading(base)
     await new Promise((x) => setTimeout(x, 10))
     r.cancelAll(); expect(tr.cancelled).toEqual(['j1']); release(); await p
+  })
+  it('retries once on structural/count errors with correction guidance and does not retry predictive rejections', async () => {
+    const prompts: string[] = []
+    const temps: number[] = []
+    let call = 0
+    const retryTr = {
+      async load() {}, async unload() {}, cancel() {}, dispose() {},
+      async generate(req: { prompt: string; temperature: number }) {
+        prompts.push(req.prompt); temps.push(req.temperature)
+        call++
+        return call === 1 ? good({ perCard: [{ position: 'Past', cardId: 'the-sun', text: 'Only one.' }] }) : good()
+      }
+    } as unknown as InferenceTransport
+    const r = new AiReader(retryTr, () => ({ ...DEFAULT_MODEL_SETTINGS, temperature: 0.8 }))
+    const out = await r.generateReading(base)
+    expect(out.source).toBe('ai')
+    expect(prompts).toHaveLength(2)
+    expect(prompts[1]).toContain('IMPORTANT CORRECTION')
+    expect(prompts[1]).toContain('wrong number of card entries (got 1, expected 2)')
+    expect(prompts[1]).toContain('"Past" -> "the-sun"')
+    expect(prompts[1]).toContain('"Future" -> "two-of-cups"')
+    expect(temps[1]).toBe(0.55)
+
+    let predCalls = 0
+    const predTr = fakeTransport(async () => { predCalls++; return good({ overall: 'You will die soon.' }) })
+    const r2 = new AiReader(predTr, () => DEFAULT_MODEL_SETTINGS)
+    const out2 = await r2.generateReading(base)
+    expect(out2).toEqual({ source: 'rules', reason: 'predictive language' })
+    expect(predCalls).toBe(1)
+    let truncCalls = 0
+    const truncTr = fakeTransport(async () => {
+      truncCalls++
+      return '{"overall":"hi","perCard":[{"position":"Past","cardId":"the-sun","text":"Done."},{"position":"Future","cardId":"two-of-cups","text":"cut off'
+    })
+    const r3 = new AiReader(truncTr, () => DEFAULT_MODEL_SETTINGS)
+    const out3 = await r3.generateReading(base)
+    expect(out3).toMatchObject({ source: 'rules', reason: expect.stringMatching(/cut off/) })
+    expect(truncCalls).toBe(1)
+
+    let seenMaxTokens = 0
+    const deepTr = {
+      async load() {}, async unload() {}, cancel() {}, dispose() {},
+      async generate(req: { maxTokens: number }) { seenMaxTokens = req.maxTokens; return good() }
+    } as unknown as InferenceTransport
+    const r4 = new AiReader(deepTr, () => DEFAULT_MODEL_SETTINGS)
+    await r4.generateReading({ ...base, depth: 'deep' })
+    expect(seenMaxTokens).toBeGreaterThanOrEqual(4600)
+  })
+  it('followUp rejects empty and banned predictive responses', async () => {
+    const empty = new AiReader(fakeTransport(async () => '   '), () => DEFAULT_MODEL_SETTINGS)
+    expect(await empty.followUp({ jobId: 'f1', modelPath: '/m.gguf', reading: 'r', history: [], message: 'hi?', onToken: () => {} })).toEqual({ ok: false, reason: 'empty response' })
+    const pred = new AiReader(fakeTransport(async () => 'You will win your case, guaranteed.'), () => DEFAULT_MODEL_SETTINGS)
+    expect(await pred.followUp({ jobId: 'f2', modelPath: '/m.gguf', reading: 'r', history: [], message: 'will I win?', onToken: () => {} })).toEqual({ ok: false, reason: 'predictive language' })
   })
 })
 

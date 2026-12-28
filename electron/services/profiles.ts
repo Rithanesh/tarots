@@ -125,6 +125,7 @@ export class ProfileManager {
   }
 
   undoDelete(id: string): ProfileSummary {
+    if (!ID_RE.test(id)) throw new Error('Invalid profile id')
     const r = this.catalog.prepare('SELECT * FROM profiles WHERE id = ? AND deleted_at IS NOT NULL').get(id) as ProfileRow | undefined
     if (!r || this.now() - (r.deleted_at as number) > UNDO_WINDOW_MS) throw new Error('Undo window has passed')
     renameSync(join(this.rootDir, 'profiles', '.trash', id), this.profileDir(id))
@@ -137,6 +138,7 @@ export class ProfileManager {
     const rows = this.catalog.prepare('SELECT id, deleted_at FROM profiles WHERE deleted_at IS NOT NULL').all() as { id: string; deleted_at: number }[]
     let n = 0
     for (const r of rows) {
+      if (!ID_RE.test(r.id)) continue
       if (this.now() - r.deleted_at > UNDO_WINDOW_MS) {
         rmSync(join(this.rootDir, 'profiles', '.trash', r.id), { recursive: true, force: true })
         this.catalog.prepare('DELETE FROM profiles WHERE id = ?').run(r.id)
@@ -144,7 +146,7 @@ export class ProfileManager {
       }
     }
     const trash = join(this.rootDir, 'profiles', '.trash')
-    if (existsSync(trash)) for (const f of readdirSync(trash)) if (!rows.some((r) => r.id === f)) rmSync(join(trash, f), { recursive: true, force: true })
+    if (existsSync(trash)) for (const f of readdirSync(trash)) if (ID_RE.test(f) && !rows.some((r) => r.id === f)) rmSync(join(trash, f), { recursive: true, force: true })
     return n
   }
 

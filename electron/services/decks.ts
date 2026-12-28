@@ -128,7 +128,10 @@ export class DeckService {
     const alt = opts.alt ?? (cardId === 'back' ? 'Card back (custom image)' : `${this.nameOf(cardId)} (custom image)`)
     if (cardId === 'back') m.back = { file, alt }
     else m.cards[cardId] = { file, alt, custom: opts.custom ?? true, source: opts.source ?? 'user file' } as DeckManifest['cards'][string]
-    if (opts.provenance) (m.images ??= []).push({ cardId, ...opts.provenance })
+    if (opts.provenance) {
+      m.images = (m.images ?? []).filter((entry) => entry.cardId !== cardId)
+      m.images.push({ cardId, ...opts.provenance })
+    }
     this.save(deckId, m)
     return ext
   }

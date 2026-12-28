@@ -251,7 +251,7 @@ export function ProfileSelect() {
               </div>
               <h2 className="text-2xl font-semibold text-[var(--text)] mb-2">Welcome</h2>
               <p className="muted text-sm mb-6">
-                Create a private local profile for your tarot readings, custom decks, and journal. Everything stays on this Mac.
+                Create a private local profile for your tarot readings, custom decks, and journal. Everything stays on this computer.
               </p>
               <button
                 type="button"

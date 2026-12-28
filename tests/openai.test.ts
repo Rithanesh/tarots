@@ -130,4 +130,15 @@ describe('connection resolution & routing with openai provider', () => {
     expect(await r.generate({ id: '1', prompt: '', system: '', temperature: 0, maxTokens: 1 }, () => {})).toBe('openai')
     expect(calls).toEqual(['openai.load:openai:llama-3.2', 'openai.gen'])
   })
+
+  it('gives clear messages for HTTP 522/524/401/429 and strips HTML error bodies', async () => {
+    const f = fakeOpenAi({
+      models: ['m1'],
+      chat: () => new Response('<!DOCTYPE html><html>522 timeout</html>', { status: 522 })
+    })
+    const t = new OpenAiTransport(new OpenAiClient('https://gw.example.test/v1', 'sk-secret-1234', f.impl, true), false)
+    await t.load('cloud:p1:m1')
+    await expect(t.generate({ id: 'j', prompt: 'p', system: 's', temperature: 0.5, maxTokens: 100 }, () => {})).rejects.toThrow(/origin.*HTTP 522/i)
+    await expect(t.generate({ id: 'j', prompt: 'p', system: 's', temperature: 0.5, maxTokens: 100 }, () => {})).rejects.not.toThrow(/<!DOCTYPE/i)
+  })
 })

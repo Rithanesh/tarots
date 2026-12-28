@@ -4,6 +4,7 @@ import { useApp, type Page } from '@/stores/app'
 import { api, errMsg } from '@/lib/api'
 import { S } from '@/lib/strings'
 import { Toast } from '@/components/ui'
+import appIcon from '@/assets/app-icon.png'
 import { ProfileSelect } from '@/pages/ProfileSelect'
 import { Home } from '@/pages/Home'
 import { NewReading } from '@/pages/NewReading'
@@ -41,7 +42,12 @@ export function App() {
   return (
     <div className="h-full flex">
       <nav aria-label="Main" className="w-56 shrink-0 border-r border-[var(--line)] flex flex-col p-3 pt-10 drag">
-        <div className="px-2 pb-4 no-drag"><div className="h2">✦ {S.appName}</div></div>
+        <div className="px-2 pb-4 no-drag">
+          <div className="h2 flex items-center gap-2 !text-[18px] whitespace-nowrap">
+            <img src={appIcon} alt="" className="w-7 h-7 rounded-md shrink-0" />
+            <span>{S.appName}</span>
+          </div>
+        </div>
         <ul className="flex-1 space-y-1 no-drag">
           {NAV.map((n) => (
             <li key={n.page}><button className={`w-full text-left px-3 py-2 rounded-xl hover:bg-[var(--panel)] ${page === n.page || (n.page === 'new' && page === 'reading') ? 'bg-[var(--panel2)]' : ''}`} aria-current={page === n.page ? 'page' : undefined} onClick={() => go(n.page)}><span aria-hidden className="inline-block w-6">{n.icon}</span>{n.label}</button></li>

@@ -8,9 +8,9 @@ import type { HardwareInfo, ModelInfo, ModelSettings } from '@shared/types'
 const FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.gguf$/
 export const ModelSettingsSchema = z.object({
   threads: z.number().int().min(1).max(64), contextLength: z.number().int().min(512).max(32768),
-  temperature: z.number().min(0).max(2), maxTokens: z.number().int().min(64).max(4096), idleUnloadMinutes: z.number().int().min(0).max(240)
+  temperature: z.number().min(0).max(2), maxTokens: z.number().int().min(64).max(8192), idleUnloadMinutes: z.number().int().min(0).max(240)
 })
-export const DEFAULT_MODEL_SETTINGS: ModelSettings = { threads: Math.max(1, Math.min(8, cpus().length - 2)), contextLength: 4096, temperature: 0.7, maxTokens: 1200, idleUnloadMinutes: 10 }
+export const DEFAULT_MODEL_SETTINGS: ModelSettings = { threads: Math.max(1, Math.min(8, cpus().length - 2)), contextLength: 4096, temperature: 0.7, maxTokens: 2048, idleUnloadMinutes: 10 }
 
 export interface Candidate { id: string; name: string; tier: 'light' | 'standard' | 'advanced'; fileName: string; url: string | null; sha256: string | null; sizeBytes: number | null; license: string }
 
@@ -20,7 +20,7 @@ export function detectHardware(ramBytes = totalmem(), cores = cpus().length): Ha
 }
 export function memoryCheck(modelBytes: number, ramBytes = totalmem()): { ok: boolean; message: string } {
   const need = modelBytes * 1.3
-  return ramBytes * 0.75 >= need ? { ok: true, message: 'Enough memory for this model.' } : { ok: false, message: `This model needs roughly ${(need / 1024 ** 3).toFixed(1)} GB free; your Mac has ${(ramBytes / 1024 ** 3).toFixed(1)} GB in total. Try a smaller model.` }
+  return ramBytes * 0.75 >= need ? { ok: true, message: 'Enough memory for this model.' } : { ok: false, message: `This model needs roughly ${(need / 1024 ** 3).toFixed(1)} GB free; this computer has ${(ramBytes / 1024 ** 3).toFixed(1)} GB in total. Try a smaller model.` }
 }
 
 export function sha256File(path: string): Promise<string> {
@@ -71,8 +71,23 @@ export class ModelManager {
     const ac = new AbortController(); this.controllers.set(fileName, ac)
     try {
       const have = existsSync(part) ? statSync(part).size : 0
-      const res = await this.fetchImpl(a.url, { headers: have ? { Range: `bytes=${have}-` } : {}, signal: ac.signal })
-      if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status})`)
+      let curUrl = a.url
+      let res: Response | null = null
+      for (let hop = 0; hop <= 5; hop++) {
+        const hu = new URL(curUrl)
+        if (hu.protocol !== 'https:') throw new Error('Downloads must use HTTPS')
+        const r = await this.fetchImpl(curUrl, { headers: have ? { Range: `bytes=${have}-` } : {}, redirect: 'manual', signal: ac.signal })
+        if (r.status >= 300 && r.status < 400) {
+          const loc = r.headers.get('location')
+          if (!loc || hop === 5) throw new Error('Too many or invalid redirects')
+          curUrl = new URL(loc, curUrl).toString()
+          continue
+        }
+        if (r.url && new URL(r.url).protocol !== 'https:') throw new Error('Downloads must use HTTPS')
+        res = r
+        break
+      }
+      if (!res || !res.ok || !res.body) throw new Error(`Download failed (HTTP ${res?.status ?? 0})`)
       const resumed = res.status === 206
       let done = resumed ? have : 0
       const lenHeader = Number(res.headers.get('content-length') ?? NaN)

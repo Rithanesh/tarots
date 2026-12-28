@@ -41,15 +41,32 @@ export class AiReader {
       if (this.loaded !== a.modelPath) await this.load(a.modelPath)
       const s = this.getSettings()
       this.active.add(a.jobId)
-      const cardBonus = a.cards.length >= 10 ? 2800 : a.cards.length >= 6 ? 2200 : 0
-      const baseMax = a.depth === 'deep' ? Math.max(s.maxTokens, 2000) : a.depth === 'standard' ? Math.max(s.maxTokens, 1400) : s.maxTokens
-      const maxTokens = Math.max(baseMax, cardBonus)
+      const cardBonus =
+        a.depth === 'deep'
+          ? (a.cards.length >= 10 ? 8192 : a.cards.length >= 6 ? 6144 : 4600)
+          : a.depth === 'standard'
+            ? (a.cards.length >= 10 ? 4096 : a.cards.length >= 6 ? 3200 : 2200)
+            : (a.cards.length >= 10 ? 1800 : 1000)
+      const maxTokens = Math.min(8192, Math.max(s.maxTokens, cardBonus))
+      const temperature = a.depth === 'quick' ? Math.min(s.temperature, 0.65) : s.temperature
+      const basePrompt = buildReadingPrompt({ question: a.question, spreadName: a.spreadName, mode: a.mode, style: a.style, depth: a.depth, cards: a.cards, templateSummary: a.templateSummary })
+      const drawnMeta = a.cards.map((c) => ({ cardId: c.card.id, position: c.position }))
       const raw = await this.transport.generate({
-        id: a.jobId, system: SYSTEM_PROMPT, schema: OUTPUT_SCHEMA, temperature: s.temperature, maxTokens,
-        prompt: buildReadingPrompt({ question: a.question, spreadName: a.spreadName, mode: a.mode, style: a.style, depth: a.depth, cards: a.cards, templateSummary: a.templateSummary })
+        id: a.jobId, system: SYSTEM_PROMPT, schema: OUTPUT_SCHEMA, temperature, maxTokens, prompt: basePrompt
       }, a.onToken)
       this.touch()
-      const v = validateAiOutput(raw, a.cards.map((c) => ({ cardId: c.card.id, position: c.position })), a.allCards)
+      let v = validateAiOutput(raw, drawnMeta, a.allCards)
+      // Retry once on structural/count errors (common with local models on larger Deep readings).
+      if (!v.ok && this.active.has(a.jobId) && /^(not valid JSON|schema mismatch|wrong number of card entries|missing card|unknown card id)/.test(v.reason)) {
+        console.warn(`[ai] attempt 1 failed (${v.reason}); retrying once`)
+        const expected = a.cards.map((c, i) => `${i + 1}. "${c.position}" -> "${c.card.id}"`).join(', ')
+        const retryPrompt = `${basePrompt}\n\nIMPORTANT CORRECTION: Your previous output failed validation (${v.reason}). Return valid JSON ONLY with EXACTLY ${a.cards.length} items in "perCard" matching these pairs verbatim: ${expected}.`
+        const raw2 = await this.transport.generate({
+          id: a.jobId, system: SYSTEM_PROMPT, schema: OUTPUT_SCHEMA, temperature: Math.min(temperature, 0.55), maxTokens, prompt: retryPrompt
+        }, a.onToken)
+        this.touch()
+        v = validateAiOutput(raw2, drawnMeta, a.allCards)
+      }
       return v.ok ? { source: 'ai', content: v.content, promptVersion: PROMPT_VERSION } : { source: 'rules', reason: v.reason }
     } catch (e) {
       this.loaded = null
@@ -124,7 +141,10 @@ export class AiReader {
       this.active.add(a.jobId)
       const text = await this.transport.generate({ id: a.jobId, system: FOLLOW_UP_SYSTEM_PROMPT, temperature: s.temperature, maxTokens: Math.min(s.maxTokens, 500), prompt: buildFollowUpPrompt({ reading: a.reading, history: a.history, message: a.message }) }, a.onToken)
       this.touch()
-      return { ok: true, text: text.trim() }
+      const clean = text.trim()
+      if (!clean) return { ok: false, reason: 'empty response' }
+      if (hasBannedPredictiveLanguage(clean)) return { ok: false, reason: 'predictive language' }
+      return { ok: true, text: clean }
     } catch (e) { this.loaded = null; return { ok: false, reason: e instanceof Error ? e.message : 'model failed' } }
     finally { this.active.delete(a.jobId) }
   }

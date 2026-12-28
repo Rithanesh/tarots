@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import type { AiConnectionConfig, OllamaDetection } from '@shared/ipc'
+import { CLOUD_PROVIDERS, getCloudPreset, type CloudProviderId } from '@shared/cloudProviders'
+import type { AiConnectionConfig, CloudProfileConfig, OllamaDetection } from '@shared/ipc'
 import { api, errMsg } from '@/lib/api'
 import { useApp } from '@/stores/app'
 import { Field } from './ui'
 
 const gb = (n: number) => (n ? `${(n / 1024 ** 3).toFixed(1)} GB` : '')
 
-/** Model connections: auto-detects Ollama or LM Studio / Bionic (OpenAI-compatible); otherwise use a local .gguf file. */
+/** Model connections: auto-detects Ollama or LM Studio / Bionic, supports local .gguf files, and optional cloud API keys. */
 export function AiConnection() {
   const flash = useApp((s) => s.flash)
   const [cfg, setCfg] = useState<AiConnectionConfig | null>(null)
@@ -18,8 +19,19 @@ export function AiConnection() {
   const [oaiManual, setOaiManual] = useState('')
   const [oaiKey, setOaiKey] = useState('')
   const [busy, setBusy] = useState(false)
-  const [scanning, setScanning] = useState<'ollama' | 'openai' | null>(null)
+  const [scanning, setScanning] = useState<'ollama' | 'openai' | 'cloud' | null>(null)
   const [active, setActive] = useState('')
+
+  // Cloud API key form state
+  const [editCloudId, setEditCloudId] = useState<string | null>(null)
+  const [cloudProvider, setCloudProvider] = useState<CloudProviderId>('openai')
+  const [cloudLabel, setCloudLabel] = useState('')
+  const [cloudUrl, setCloudUrl] = useState(getCloudPreset('openai').defaultUrl)
+  const [cloudModel, setCloudModel] = useState(getCloudPreset('openai').defaultModel)
+  const [cloudKey, setCloudKey] = useState('')
+  const [cloudModels, setCloudModels] = useState<{ name: string; sizeBytes: number }[]>([])
+  const [cloudTestNote, setCloudTestNote] = useState<string | null>(null)
+  const [cloudFormOpen, setCloudFormOpen] = useState(false)
 
   const formatResult = (label: string, res: OllamaDetection, targetUrl: string) => {
     if (res.reachable) {
@@ -71,6 +83,134 @@ export function AiConnection() {
       setOaiKey(next.openaiApiKey ?? '')
       await detectAll()
       if (msg) flash(msg)
+    } catch (e) {
+      flash(errMsg(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resetCloudForm = (provider: CloudProviderId = 'openai') => {
+    const preset = getCloudPreset(provider)
+    setEditCloudId(null)
+    setCloudProvider(provider)
+    setCloudLabel('')
+    setCloudUrl(preset.defaultUrl)
+    setCloudModel(preset.defaultModel)
+    setCloudKey('')
+    setCloudModels([])
+    setCloudTestNote(null)
+  }
+
+  const pickCloudProvider = (provider: CloudProviderId) => {
+    const preset = getCloudPreset(provider)
+    setCloudProvider(provider)
+    if (!editCloudId) {
+      setCloudUrl(preset.defaultUrl)
+      setCloudModel(preset.defaultModel)
+    }
+    setCloudModels([])
+    setCloudTestNote(null)
+  }
+
+  const startEditCloud = (p: CloudProfileConfig) => {
+    setEditCloudId(p.id)
+    setCloudProvider(p.provider)
+    setCloudLabel(p.label)
+    setCloudUrl(p.baseUrl)
+    setCloudModel(p.model ?? '')
+    setCloudKey('')
+    setCloudModels([])
+    setCloudTestNote(null)
+    setCloudFormOpen(true)
+  }
+
+  const testCloudDraft = async () => {
+    setBusy(true)
+    setScanning('cloud')
+    setCloudTestNote(null)
+    try {
+      const res = await api.ai.cloudTest({
+        id: editCloudId ?? undefined,
+        provider: cloudProvider,
+        baseUrl: cloudUrl,
+        apiKey: cloudKey.trim() || null
+      })
+      if (res.reachable) {
+        setCloudModels(res.models)
+        if (!cloudModel.trim() && res.suggested?.name) setCloudModel(res.suggested.name)
+        const msg = `Connected (${res.models.length} model${res.models.length === 1 ? '' : 's'} available)`
+        setCloudTestNote(msg)
+        flash(msg)
+      } else {
+        const msg = res.error || 'Could not reach provider.'
+        setCloudTestNote(msg)
+        flash(msg)
+      }
+    } catch (e) {
+      const msg = errMsg(e)
+      setCloudTestNote(msg)
+      flash(msg)
+    } finally {
+      setBusy(false)
+      setScanning(null)
+    }
+  }
+
+  const testSavedCloud = async (p: CloudProfileConfig) => {
+    setBusy(true)
+    setScanning('cloud')
+    try {
+      const res = await api.ai.cloudTest({ id: p.id, provider: p.provider, baseUrl: p.baseUrl })
+      if (res.reachable) {
+        flash(`${p.label}: connected (${res.models.length} model${res.models.length === 1 ? '' : 's'})`)
+      } else {
+        flash(`${p.label}: ${res.error || 'connection failed'}`)
+      }
+    } catch (e) {
+      flash(errMsg(e))
+    } finally {
+      setBusy(false)
+      setScanning(null)
+    }
+  }
+
+  const saveCloud = async () => {
+    setBusy(true)
+    try {
+      const preset = getCloudPreset(cloudProvider)
+      const next = await api.ai.cloudSave({
+        id: editCloudId ?? undefined,
+        label: cloudLabel.trim() || preset.label,
+        provider: cloudProvider,
+        baseUrl: cloudUrl.trim() || preset.defaultUrl,
+        model: cloudModel.trim() || null,
+        apiKey: cloudKey.trim() || null,
+        makeActive: !editCloudId || cfg?.activeCloudId === editCloudId
+      })
+      setCfg(next)
+      resetCloudForm(cloudProvider)
+      setCloudFormOpen(false)
+      void refreshActive()
+      flash('Cloud API key saved')
+    } catch (e) {
+      flash(errMsg(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const deleteCloud = async (p: CloudProfileConfig) => {
+    setBusy(true)
+    try {
+      const next = await api.ai.cloudDelete({ id: p.id })
+      setCfg(next)
+      if (editCloudId === p.id) {
+        resetCloudForm()
+        setCloudFormOpen(false)
+      }
+      void refreshActive()
+      flash(`Removed ${p.label}`)
     } catch (e) {
       flash(errMsg(e))
     } finally {
@@ -149,10 +289,11 @@ export function AiConnection() {
         <p className="muted text-sm mb-3">In use now: <strong>{active || 'none'}</strong></p>
         <div role="radiogroup" aria-label="Model source" className="grid gap-2.5 mb-3">
           {([
-            ['auto', 'Automatic', 'Use Ollama if running, otherwise LM Studio / Bionic, otherwise the local .gguf file below.'],
+            ['auto', 'Automatic', 'Use Ollama if running, otherwise LM Studio / Bionic, otherwise the local .gguf file, and optionally your active cloud API key as fallback.'],
             ['ollama', 'Ollama only', 'Always use an Ollama server.'],
             ['openai', 'LM Studio / Bionic (OpenAI-compatible)', 'Always use a local OpenAI-compatible /v1 server (LM Studio, Bionic, llama-server, LocalAI, Jan).'],
-            ['gguf', 'Local model file only', 'Use the .gguf file chosen below. External servers are ignored.']
+            ['gguf', 'Local model file only', 'Use the .gguf file chosen below. External servers are ignored.'],
+            ['cloud', 'Cloud API key only', 'Always use your active saved cloud API key. Readings are sent to that provider.']
           ] as const).map(([v, l, h]) => (
             <label key={v} className="flex gap-2.5 items-start cursor-pointer">
               <input type="radio" name="provider" className="mt-0.5" checked={cfg.provider === v} onChange={() => save({ provider: v })} />
@@ -190,7 +331,7 @@ export function AiConnection() {
             <>
               {det.suggested && (
                 <p className="text-sm mb-2">
-                  Suggested for this Mac: <strong>{det.suggested.name}</strong> <span className="muted">({det.suggested.reason})</span>
+                  Suggested for this computer: <strong>{det.suggested.name}</strong> <span className="muted">({det.suggested.reason})</span>
                 </p>
               )}
               <div className="flex gap-2 flex-wrap items-end">
@@ -221,7 +362,7 @@ export function AiConnection() {
             </Field>
             <label className="flex gap-2.5 items-start mb-3 text-sm cursor-pointer">
               <input type="checkbox" className="mt-0.5" checked={cfg.allowRemote} onChange={(e) => save({ allowRemote: e.target.checked })} />
-              <span className="leading-snug muted">Allow a server on my network. Your questions and readings would be sent to that machine. Leave off to keep everything on this Mac.</span>
+              <span className="leading-snug muted">Allow a server on my network. Your questions and readings would be sent to that machine. Leave off to keep everything on this computer.</span>
             </label>
             <Field label="Model name (optional)" hint="Exactly as Ollama lists it, for example llama3.2:3b.">
               <input className="input" value={manual} onChange={(e) => setManual(e.target.value)} spellCheck={false} />
@@ -302,7 +443,7 @@ export function AiConnection() {
             </Field>
             <label className="flex gap-2.5 items-start mb-3 text-sm cursor-pointer">
               <input type="checkbox" className="mt-0.5" checked={cfg.allowRemote} onChange={(e) => save({ allowRemote: e.target.checked })} />
-              <span className="leading-snug muted">Allow a server on my network. Your questions and readings would be sent to that machine. Leave off to keep everything on this Mac.</span>
+              <span className="leading-snug muted">Allow a server on my network. Your questions and readings would be sent to that machine. Leave off to keep everything on this computer.</span>
             </label>
             <Field label="Model name (optional)" hint="Leave blank to auto-pick the loaded chat model, or enter the exact model ID shown by the server.">
               <input className="input" value={oaiManual} onChange={(e) => setOaiManual(e.target.value)} placeholder="e.g. llama-3.2-3b-instruct" spellCheck={false} />
@@ -387,6 +528,209 @@ export function AiConnection() {
             </div>
           </div>
         </details>
+      </div>
+
+      {/* Cloud API keys panel */}
+      <div className="panel !p-3.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <strong>Cloud API keys</strong>
+            <span className={`chip ${cfg.cloudProfiles.length > 0 ? 'chip-on' : ''}`}>
+              {cfg.cloudProfiles.length} saved
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn !py-1 !px-3 text-sm"
+            disabled={busy}
+            onClick={() => {
+              resetCloudForm('openai')
+              setCloudFormOpen((v) => (editCloudId ? true : !v))
+            }}
+          >
+            {cloudFormOpen && !editCloudId ? 'Close form' : '＋ Add API key'}
+          </button>
+        </div>
+
+        <p className="text-sm mb-2.5 muted">
+          Use OpenAI, Anthropic (Claude), Google Gemini, OpenRouter, DeepSeek, Groq, or any custom OpenAI-compatible gateway when local models are unavailable.
+          Keys are stored only on this computer and hidden after saving. Readings are sent to a cloud provider only when selected or used as fallback.
+        </p>
+
+        <label className="flex gap-2.5 items-start mb-3 text-sm cursor-pointer">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={cfg.cloudFallback}
+            onChange={(e) => void save({ cloudFallback: e.target.checked }, e.target.checked ? 'Cloud fallback enabled' : 'Cloud fallback disabled')}
+          />
+          <span className="leading-snug muted">
+            Fall back to the active cloud API key in <strong>Automatic</strong> mode when Ollama, LM Studio / Bionic, and local .gguf models are unavailable.
+          </span>
+        </label>
+
+        {cfg.cloudProfiles.length > 0 && (
+          <ul className="space-y-2 mb-3">
+            {cfg.cloudProfiles.map((p) => {
+              const preset = getCloudPreset(p.provider)
+              const isActive = cfg.activeCloudId === p.id
+              return (
+                <li key={p.id} className="rounded-xl border border-[var(--line)] bg-[var(--bg)]/50 p-3 flex items-start justify-between gap-3 flex-wrap">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold">{p.label}</span>
+                      <span className="chip">{preset.label}</span>
+                      {isActive && <span className="chip chip-on">Active</span>}
+                    </div>
+                    <div className="text-xs muted mt-1 break-all">
+                      {p.baseUrl} · Model: <strong className="text-[var(--text)]">{p.model || preset.defaultModel || '(not set)'}</strong>
+                    </div>
+                  </div>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {!isActive && (
+                      <button
+                        type="button"
+                        className="btn !py-1 !px-3 text-xs"
+                        disabled={busy}
+                        onClick={() => void save({ activeCloudId: p.id }, `Active cloud key: ${p.label}`)}
+                      >
+                        Use
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn !py-1 !px-3 text-xs"
+                      disabled={busy}
+                      onClick={() => void testSavedCloud(p)}
+                    >
+                      Test
+                    </button>
+                    <button
+                      type="button"
+                      className="btn !py-1 !px-3 text-xs"
+                      disabled={busy}
+                      onClick={() => startEditCloud(p)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger !py-1 !px-3 text-xs"
+                      disabled={busy}
+                      onClick={() => void deleteCloud(p)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {(cloudFormOpen || cfg.cloudProfiles.length === 0) && (() => {
+          const preset = getCloudPreset(cloudProvider)
+          return (
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg)]/40 p-3 mt-2">
+              <div className="font-semibold text-sm mb-2">
+                {editCloudId ? 'Edit cloud API key' : 'Add cloud API key'}
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <Field label="Provider type">
+                  <select
+                    className="input"
+                    value={cloudProvider}
+                    onChange={(e) => pickCloudProvider(e.target.value as CloudProviderId)}
+                  >
+                    {CLOUD_PROVIDERS.map((pr) => (
+                      <option key={pr.id} value={pr.id}>{pr.label}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Label" hint="Optional display name for this key.">
+                  <input
+                    className="input"
+                    value={cloudLabel}
+                    onChange={(e) => setCloudLabel(e.target.value)}
+                    placeholder={`e.g. My ${preset.label}`}
+                    maxLength={80}
+                  />
+                </Field>
+              </div>
+              <Field label="API base URL" hint={preset.note}>
+                <input
+                  className="input"
+                  value={cloudUrl}
+                  onChange={(e) => setCloudUrl(e.target.value)}
+                  placeholder={preset.defaultUrl}
+                  spellCheck={false}
+                />
+              </Field>
+              <Field
+                label="API key"
+                hint={editCloudId ? 'A key is already saved (hidden). Leave blank to keep it, or paste a new key to replace it.' : `Starts with ${preset.keyPlaceholder}`}
+              >
+                <input
+                  className="input"
+                  type="password"
+                  value={cloudKey}
+                  onChange={(e) => setCloudKey(e.target.value)}
+                  placeholder={editCloudId ? '•••••••• (saved — leave blank to keep)' : preset.keyPlaceholder}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+              </Field>
+              <Field
+                label="Model ID"
+                hint={cloudModels.length > 0 ? `${cloudModels.length} models discovered — pick below or type any ID.` : preset.placeholderModel}
+              >
+                <div className="space-y-1.5">
+                  {cloudModels.length > 0 && (
+                    <select
+                      className="input"
+                      value={cloudModels.some((m) => m.name === cloudModel) ? cloudModel : ''}
+                      onChange={(e) => { if (e.target.value) setCloudModel(e.target.value) }}
+                    >
+                      <option value="">Choose from {cloudModels.length} detected models…</option>
+                      {cloudModels.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
+                    </select>
+                  )}
+                  <input
+                    className="input"
+                    value={cloudModel}
+                    onChange={(e) => setCloudModel(e.target.value)}
+                    placeholder={preset.defaultModel || 'Enter model ID'}
+                    spellCheck={false}
+                  />
+                </div>
+              </Field>
+              {cloudTestNote && <p role="status" className="text-xs muted mb-2">{cloudTestNote}</p>}
+              <div className="flex gap-2 flex-wrap">
+                <button type="button" className="btn" disabled={busy || (!cloudKey.trim() && !editCloudId)} onClick={() => void testCloudDraft()}>
+                  {scanning === 'cloud' ? 'Testing…' : 'Test connection'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy || !cloudUrl.trim() || (!cloudKey.trim() && !editCloudId)}
+                  onClick={() => void saveCloud()}
+                >
+                  {editCloudId ? 'Update key' : 'Save key'}
+                </button>
+                {(editCloudId || cfg.cloudProfiles.length > 0) && (
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => { resetCloudForm(); setCloudFormOpen(false) }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        })()}
       </div>
     </div>
   )

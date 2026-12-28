@@ -79,3 +79,25 @@ describe('app smoke test', () => {
     cleanup()
   }, 20000)
 })
+
+describe('inline emphasis rendering', () => {
+  it('renders bold, italic, and backtick highlights safely while keeping snake_case literal', async () => {
+    const { RichInline } = await import('../src/components/ui')
+    const { readingToHtml } = await import('@shared/export')
+    const sample = 'Notice **clarity**, *patience*, _rest_, and `The Sun` (not two_of_cups) <script>alert(1)</script>.'
+    const { container } = render(<p><RichInline text={sample} /></p>)
+    expect(container.querySelector('strong')?.textContent).toBe('clarity')
+    expect(Array.from(container.querySelectorAll('em')).map((e) => e.textContent)).toEqual(['patience', 'rest'])
+    expect(container.querySelector('.inline-term')?.textContent).toBe('The Sun')
+    expect(container.textContent).toContain('two_of_cups')
+    expect(container.querySelector('script')).toBeNull()
+
+    const html = readingToHtml(sample)
+    expect(html).toContain('<strong>clarity</strong>')
+    expect(html).toContain('<em>patience</em>')
+    expect(html).toContain('<em>rest</em>')
+    expect(html).toContain('<span class="term">The Sun</span>')
+    expect(html).toContain('two_of_cups')
+    expect(html).not.toContain('<script>')
+  })
+})

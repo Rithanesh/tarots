@@ -12,7 +12,12 @@ export function hashPin(pin: string): string {
 export function verifyPin(pin: string, stored: string): boolean {
   const [alg, n, saltB64, keyB64] = stored.split('$')
   if (alg !== 'scrypt' || !n || !saltB64 || !keyB64) return false
+  const cost = Number(n)
+  // Guard against tampered cost parameters causing excessive CPU/memory usage.
+  if (!Number.isInteger(cost) || cost < 1024 || cost > 65536 || (cost & (cost - 1)) !== 0) return false
+  const salt = Buffer.from(saltB64, 'base64')
   const expected = Buffer.from(keyB64, 'base64')
-  const actual = scryptSync(pin, Buffer.from(saltB64, 'base64'), expected.length, { N: Number(n), r: R, p: P })
+  if (salt.length < 8 || salt.length > 64 || expected.length !== KEYLEN) return false
+  const actual = scryptSync(pin, salt, expected.length, { N: cost, r: R, p: P })
   return actual.length === expected.length && timingSafeEqual(actual, expected)
 }

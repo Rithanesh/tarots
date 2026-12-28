@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { makeManager } from './helpers'
 import { UNDO_WINDOW_MS, ProfileManager } from '../electron/services/profiles'
+import { verifyPin } from '../electron/services/pin'
 import { migrate, openDb, PROFILE_MIGRATIONS } from '../electron/services/db'
 
 describe('profiles', () => {
@@ -114,5 +115,12 @@ describe('migrations', () => {
     const pm2 = new ProfileManager(pm.rootDir)
     expect(pm2.content.cards).toHaveLength(78)
     pm2.close()
+  })
+  it('verifyPin rejects tampered out-of-range scrypt cost parameters', () => {
+    const salt = Buffer.alloc(16, 1).toString('base64')
+    const key = Buffer.alloc(32, 2).toString('base64')
+    expect(verifyPin('1234', `scrypt$1048576$${salt}$${key}`)).toBe(false)
+    expect(verifyPin('1234', `scrypt$512$${salt}$${key}`)).toBe(false)
+    expect(verifyPin('1234', `scrypt$12345$${salt}$${key}`)).toBe(false)
   })
 })

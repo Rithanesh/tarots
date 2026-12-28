@@ -1,6 +1,6 @@
 # Tarot Desktop
 
-**Tarot Desktop** is an offline-first tarot reading and journaling app for macOS built with Electron, React, TypeScript, Tailwind CSS, and SQLite. It works completely offline out of the box with no accounts, no analytics, and no cloud required — and optionally connects to local AI models (Bionic Studio, LM Studio, Ollama, other OpenAI-compatible servers, or local `.gguf` files) for personalized readings, daily reflections, and follow-up chat.
+**Tarot Desktop** is an offline-first tarot reading and journaling app for macOS and Windows built with Electron, React, TypeScript, Tailwind CSS, and SQLite. It works completely offline out of the box with no accounts, no analytics, and no cloud required — and optionally connects to local AI models (Bionic Studio, LM Studio, Ollama, other OpenAI-compatible servers, or local `.gguf` files) or optional BYOK cloud API keys for personalized readings, daily reflections, and follow-up chat.
 
 > Readings are for reflection and entertainment, not medical, legal, financial, or mental-health advice.
 
@@ -22,7 +22,7 @@
 
 ### Requirements
 - **Node.js** 20+ and **npm**
-- **macOS** (recommended for building the `.dmg`)
+- **macOS** (for building the `.dmg`) or **Windows 10/11 x64** (recommended for building native `.exe` installers with `better-sqlite3` and `node-llama-cpp`)
 
 ### Commands
 
@@ -46,11 +46,22 @@ npm run gen:cards
 npm run gen:deck
 npm run gen:decks
 
-# Package an unsigned macOS .dmg into release/
-npm run dist
+# Rebuild multi-resolution icons (.ico, .icns, sidebar PNG) from build/icon.png
+npm run build:icons
+
+# Package unsigned macOS .dmg installers into release/
+npm run dist:mac
+
+# Package Windows x64 NSIS installer and portable .exe into release/ (run on Windows or via GitHub Actions)
+npm run dist:win
+npm run dist:win:nsis
+npm run dist:win:portable
 ```
 
-> First launch of an unsigned build: right-click the app in Finder and choose **Open**.
+> First launch of an unsigned build:
+> - **macOS:** right-click the app in Finder and choose **Open**.
+> - **Windows:** click **More info → Run anyway** on the SmartScreen prompt.
+> - **CI:** pushing a `v*` tag (or running the *Build Desktop Installers* workflow manually) builds both macOS and Windows installers natively via GitHub Actions (`.github/workflows/build.yml`).
 
 ---
 

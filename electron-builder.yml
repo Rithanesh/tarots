@@ -8,12 +8,15 @@ asar: true
 asarUnpack:
   - "**/node_modules/better-sqlite3/**"
   - "**/node_modules/node-llama-cpp/**"
-  - "**/node_modules/@node-llama-cpp/**"
+  - "**/node-modules/@node-llama-cpp/**"
 extraResources:
   - { from: assets, to: assets, filter: ["**/*", "!**/*.part"] }
   - { from: docs, to: docs, filter: ["ART_CREDITS.md", "DATA_CREDITS.md"] }
+  - { from: build/icon.ico, to: icon.ico }
 npmRebuild: true
+
 mac:
+  icon: build/icon.icns
   category: public.app-category.lifestyle
   target:
     - { target: dmg, arch: [arm64, x64] }
@@ -23,3 +26,24 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   identity: null                  # unsigned: first launch via right-click > Open
 dmg: { sign: false }
+
+win:
+  icon: build/icon.ico
+  requestedExecutionLevel: asInvoker
+  verifyUpdateCodeSignature: false
+  target:
+    - { target: nsis, arch: [x64] }
+    - { target: portable, arch: [x64] }
+  artifactName: "${productName}-${version}-win-${arch}.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Tarot Desktop
+  deleteAppDataOnUninstall: false
+
+portable:
+  artifactName: "${productName}-${version}-win-${arch}-portable.${ext}"

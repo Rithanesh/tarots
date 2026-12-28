@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -53,18 +53,90 @@ export function InfoTip({ text, label = 'About this reading' }: { text: string; 
   )
 }
 
-/** Minimal, safe Markdown renderer (headings, lists, bold, italics). No HTML injection. */
+const INLINE_MD_RE = /(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\n]+\*|(?<!\w)_[^_\n]+_(?!\w))/g
+
+/** Safely turns lightweight inline emphasis (**bold**, __bold__, *italic*, _italic_, `highlight`) into React nodes. */
+export function renderInline(s: string, keyPrefix = 'in', depth = 0): ReactNode[] {
+  if (depth > 2) return [s]
+  return s.split(INLINE_MD_RE).map((p, i) => {
+    const k = `${keyPrefix}-${i}`
+    if (((p.startsWith('**') && p.endsWith('**')) || (p.startsWith('__') && p.endsWith('__'))) && p.length > 4) {
+      return <strong key={k}>{renderInline(p.slice(2, -2), k, depth + 1)}</strong>
+    }
+    if (p.startsWith('`') && p.endsWith('`') && p.length > 2) {
+      return <span key={k} className="inline-term">{p.slice(1, -1)}</span>
+    }
+    if (((p.startsWith('*') && p.endsWith('*')) || (p.startsWith('_') && p.endsWith('_'))) && p.length > 2) {
+      return <em key={k}>{renderInline(p.slice(1, -1), k, depth + 1)}</em>
+    }
+    return p
+  })
+}
+
+export function RichInline({ text }: { text: string }) {
+  return <>{renderInline(text)}</>
+}
+
+/** Animated crystal ball & orbiting magic orbs loader with cycling wording. Respects reduced motion. */
+export function ArcaneLoader({
+  phrases,
+  subtitle,
+  prefix,
+  action,
+  compact = false,
+  className = ''
+}: {
+  phrases: string[]
+  subtitle?: string
+  prefix?: string
+  action?: ReactNode
+  compact?: boolean
+  className?: string
+}) {
+  const [idx, setIdx] = useState(0)
+  useEffect(() => {
+    if (phrases.length <= 1) return
+    const id = window.setInterval(() => setIdx((n) => (n + 1) % phrases.length), 3600)
+    return () => window.clearInterval(id)
+  }, [phrases.length])
+  const current = phrases[idx % phrases.length] ?? 'Consulting the arcana…'
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`arcane-panel ${compact ? 'arcane-panel-compact' : ''} flex items-center gap-3.5 flex-wrap sm:flex-nowrap ${className}`}
+    >
+      <div className={`arcane-orb-stage ${compact ? 'arcane-orb-stage-sm' : ''}`} aria-hidden="true">
+        <span className="arcane-orb-halo" />
+        <span className="arcane-orb-ring" />
+        <span className="arcane-orb-core" />
+        <span className="arcane-mote arcane-mote-a" />
+        <span className="arcane-mote arcane-mote-b" />
+        <span className="arcane-mote arcane-mote-c" />
+      </div>
+      <div className="min-w-0 flex-1 text-left">
+        <div key={current} className={`arcane-phrase font-medium ${compact ? 'text-sm' : 'text-[15px]'} text-[var(--gold)]`}>
+          {prefix && <span className="muted font-normal">{prefix}</span>}
+          {current}
+        </div>
+        {subtitle && <div className="muted text-xs mt-0.5 leading-snug">{subtitle}</div>}
+        <div className="arcane-bar" aria-hidden="true" />
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  )
+}
+
+/** Minimal, safe Markdown renderer (headings, lists, bold, italics, highlighted terms). No HTML injection. */
 export function Markdown({ text }: { text: string }) {
-  const inline = (s: string, k: string): ReactNode[] =>
-    s.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((p, i) => p.startsWith('**') && p.endsWith('**') && p.length > 4 ? <strong key={k + i}>{p.slice(2, -2)}</strong> : p.startsWith('*') && p.endsWith('*') && p.length > 2 ? <em key={k + i}>{p.slice(1, -1)}</em> : p)
   const out: ReactNode[] = []; let list: string[] = []
-  const flush = () => { if (list.length) { out.push(<ul key={'u' + out.length}>{list.map((l, i) => <li key={i}>{inline(l, 'l' + i)}</li>)}</ul>); list = [] } }
+  const flush = () => { if (list.length) { out.push(<ul key={'u' + out.length}>{list.map((l, i) => <li key={i}>{renderInline(l, 'l' + i)}</li>)}</ul>); list = [] } }
   text.split('\n').forEach((l, i) => {
     if (/^\s*[-*] /.test(l)) { list.push(l.replace(/^\s*[-*] /, '')); return }
     flush()
     const h = /^(#{1,3}) (.*)/.exec(l)
-    if (h) out.push(h[1].length === 1 ? <h1 key={i}>{inline(h[2], 'h' + i)}</h1> : h[1].length === 2 ? <h2 key={i}>{inline(h[2], 'h' + i)}</h2> : <h3 key={i}>{inline(h[2], 'h' + i)}</h3>)
-    else if (l.trim()) out.push(<p key={i}>{inline(l, 'p' + i)}</p>)
+    if (h) out.push(h[1].length === 1 ? <h1 key={i}>{renderInline(h[2], 'h' + i)}</h1> : h[1].length === 2 ? <h2 key={i}>{renderInline(h[2], 'h' + i)}</h2> : <h3 key={i}>{renderInline(h[2], 'h' + i)}</h3>)
+    else if (l.trim()) out.push(<p key={i}>{renderInline(l, 'p' + i)}</p>)
   })
   flush()
   return <div className="prose-lite">{out}</div>

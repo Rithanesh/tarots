@@ -6,6 +6,7 @@ import { api, errMsg } from '@/lib/api'
 import { useApp } from '@/stores/app'
 import { depthLabel } from '@/lib/strings'
 import { SpreadBoard } from './SpreadBoard'
+import { ArcaneLoader, RichInline } from './ui'
 
 const READING_PHRASES = [
   'Consulting the arcana…',
@@ -18,7 +19,7 @@ const READING_PHRASES = [
 ]
 
 const Section = ({ title, items }: { title: string; items: string[] }) => items.length ? (
-  <section className="panel mb-3"><h3 className="h2 mb-2">{title}</h3><ul className="list-disc pl-5 space-y-1">{items.map((t, i) => <li key={i}>{t}</li>)}</ul></section>) : null
+  <section className="panel mb-3"><h3 className="h2 mb-2">{title}</h3><ul className="list-disc pl-5 space-y-1">{items.map((t, i) => <li key={i}><RichInline text={t} /></li>)}</ul></section>) : null
 
 export function ReadingResult({ reading: initial, spread, onChange, autoAi = false }: { reading: ReadingRecord; spread: Spread; onChange: (r: ReadingRecord) => void; autoAi?: boolean }) {
   const { settings, flash, go, cardById } = useApp()
@@ -40,10 +41,12 @@ export function ReadingResult({ reading: initial, spread, onChange, autoAi = fal
   }, [])
   useEffect(() => {
     const offTok = api.on('ai:token', (p: { jobId: string; readingId?: string }) => {
-      if (p.jobId === jobRef.current || p.readingId === reading.id) setAiState((s) => ({ ...s, running: true, tokens: s.tokens + 1 }))
+      if (jobRef.current ? p.jobId === jobRef.current : p.readingId === reading.id) {
+        setAiState((s) => ({ ...s, running: true, tokens: s.tokens + 1 }))
+      }
     })
     const offDone = api.on('ai:done', async (p: { jobId: string; readingId: string; source: string; reason?: string }) => {
-      if (p.jobId !== jobRef.current && p.readingId !== reading.id) return
+      if (jobRef.current ? p.jobId !== jobRef.current : p.readingId !== reading.id) return
       jobRef.current = null
       setAiState({ running: false, tokens: 0, note: p.source === 'ai' ? undefined : `AI reading unavailable (${p.reason ?? 'unknown'}). Showing the offline reading.` })
       const r = await api.readings.get({ id: p.readingId }); if (r) update(r)
@@ -68,6 +71,7 @@ export function ReadingResult({ reading: initial, spread, onChange, autoAi = fal
 
   const regenerate = async (depth: Depth) => {
     setBusy(true)
+    autoRanRef.current = reading.id
     try {
       const r = await api.readings.interpret({ id: reading.id, depth })
       update(r)
@@ -119,25 +123,22 @@ export function ReadingResult({ reading: initial, spread, onChange, autoAi = fal
         )}
       </div>
       {aiState.running && (
-        <div role="status" className="panel mb-3 border-[var(--gold)] flex items-center justify-between gap-2 flex-wrap">
-          <span className="flex items-center gap-2">
-            <span className="animate-pulse text-[var(--gold)]" aria-hidden>✦</span>
-            <span>
-              {interp?.source === 'ai' ? 'Re-reading: ' : ''}
-              {READING_PHRASES[Math.floor(aiState.tokens / 28) % READING_PHRASES.length]}
-            </span>
-          </span>
-          <button className="btn !py-1" onClick={() => api.ai.cancel()}>Cancel</button>
-        </div>
+        <ArcaneLoader
+          className="mb-3"
+          prefix={interp?.source === 'ai' ? 'Re-reading: ' : undefined}
+          phrases={READING_PHRASES}
+          subtitle="Weaving your cards, positions, and symbolism together…"
+          action={<button className="btn !py-1" onClick={() => api.ai.cancel()}>Cancel</button>}
+        />
       )}
       {aiState.note && <p role="status" className="muted mb-3">{aiState.note}</p>}
       {c?.notice && <div className="panel mb-3 border-[var(--gold)]" role="note">{c.notice}</div>}
       {c && <>
         <section className="panel mb-3"><h3 className="h2 mb-2">Overall message</h3>
           <div className="space-y-3 leading-relaxed">
-            {c.overall.split(/\n{2,}/).filter((para) => para.trim()).map((para, i) => <p key={i}>{para.trim()}</p>)}
+            {c.overall.split(/\n{2,}/).filter((para) => para.trim()).map((para, i) => <p key={i}><RichInline text={para.trim()} /></p>)}
           </div>
-          {c.tendency && <p className="mt-3"><strong>{c.tendency.label}.</strong> <span className="muted">{c.tendency.reasoning}</span></p>}</section>
+          {c.tendency && <p className="mt-3"><strong>{c.tendency.label}.</strong> <span className="muted"><RichInline text={c.tendency.reasoning} /></span></p>}</section>
         <section className="panel mb-3"><h3 className="h2 mb-2">Card by card</h3>
           <ul className="space-y-4">{c.perCard.map((p) => {
             const card = cardById.get(p.cardId)
@@ -148,7 +149,7 @@ export function ReadingResult({ reading: initial, spread, onChange, autoAi = fal
                   <span>{p.position}</span>
                   {card && <span className="chip">{card.name}{drawn?.isReversed ? ' · Reversed' : ''}</span>}
                 </div>
-                <p className="leading-relaxed">{p.text}</p>
+                <p className="leading-relaxed"><RichInline text={p.text} /></p>
               </li>
             )
           })}</ul></section>
@@ -175,7 +176,7 @@ function FollowUp({ readingId, ready }: { readingId: string; ready: boolean }) {
   if (!ready && msgs.length === 0) return <section className="panel"><h3 className="h2 mb-1">Follow-up chat</h3><p className="muted">Connect Ollama, LM Studio / Bionic, or a local .gguf model in Settings to ask follow-up questions about this reading. Everything stays on your device.</p></section>
   return (
     <section className="panel" aria-label="Follow-up chat"><h3 className="h2 mb-2">Follow-up chat</h3>
-      <ul className="space-y-2 mb-3 max-h-64 overflow-auto">{msgs.map((m, i) => <li key={i} className={m.role === 'user' ? 'text-right' : ''}><span className={`inline-block px-3 py-2 rounded-2xl ${m.role === 'user' ? 'bg-[var(--panel2)]' : 'border border-[var(--line)]'}`}>{m.content}</span></li>)}</ul>
+      <ul className="space-y-2 mb-3 max-h-64 overflow-auto">{msgs.map((m, i) => <li key={i} className={m.role === 'user' ? 'text-right' : ''}><span className={`inline-block px-3 py-2 rounded-2xl ${m.role === 'user' ? 'bg-[var(--panel2)]' : 'border border-[var(--line)]'}`}>{m.role === 'assistant' ? <RichInline text={m.content} /> : m.content}</span></li>)}</ul>
       {note && <p role="alert" className="mb-2">{note}</p>}
       <div className="flex gap-2"><input className="input" aria-label="Ask a follow-up question" placeholder="Ask about this reading…" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void send() }} /><button className="btn btn-primary" disabled={busy || !text.trim()} onClick={send}>{busy ? '…' : 'Ask'}</button></div>
     </section>

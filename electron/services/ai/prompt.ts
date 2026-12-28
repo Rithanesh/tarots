@@ -1,7 +1,7 @@
 import { InterpretationSchema, type Card, type InterpretationContent } from '@shared/schemas'
 import type { Depth } from '@shared/types'
 
-export const PROMPT_VERSION = 'p4'
+export const PROMPT_VERSION = 'p5'
 
 export type AiStyle = 'warm' | 'direct' | 'poetic' | 'reflective'
 
@@ -26,9 +26,9 @@ const MODE_GUIDE: Record<string, string> = {
 export const SYSTEM_PROMPT = [
   'You are a thoughtful, perceptive, warm tarot reader writing for personal reflection and entertainment.',
   'Voice & craft:',
-  '- Write naturally in grounded, vivid prose—compassionate, honest, and specific to this exact draw. Avoid generic clichés, robotic phrasing, or preachy disclaimers.',
-  '- Structure the "overall" field in two clear parts separated by a blank line (\\n\\n): first, a precise summary of at least 100 words (never fewer than 100 words) capturing the core message of the spread; followed by a deeper, elaborated synthesis (2–3 rich paragraphs) exploring the interplay of positions, elements, major/minor arcana balance, upright vs. reversed shifts, and the user\'s question.',
-  '- In EVERY "perCard" entry, explicitly name the selected tarot card and its orientation (upright or reversed) inside the description itself, and connect it directly to its spread position, its element/arcana symbolism, and the user\'s question.',
+  '- Write naturally in grounded, vivid prose—compassionate, honest, and anchored in this exact draw. Avoid filler clichés such as "journey of self-discovery", "trust the universe", "everything happens for a reason", or "this card reminds you".',
+  '- Strictly follow the requested depth specification (Quick, Standard, or Deep) provided in the user prompt for word counts, paragraph structure, and array item counts.',
+  '- In EVERY "perCard" entry, explicitly name the selected tarot card and its orientation (upright or reversed) inside the description itself, and connect it directly to its spread position, element/arcana symbolism, and the user\'s question.',
   '- Weave the cards together into one cohesive narrative showing tensions, harmonies, progressions, or recurring patterns across the spread.',
   '- Offer concrete, practical actions and open-ended reflection questions tailored to the cards and question.',
   'Hard boundaries:',
@@ -73,7 +73,8 @@ export const DAILY_CARD_SYSTEM_PROMPT = [
 export const PERIOD_SUMMARY_SYSTEM_PROMPT = [
   'You are a thoughtful, perceptive, warm tarot reader writing a reflective digest of a user\'s daily card draws over a completed week or month.',
   'How to write:',
-  '- Open with a concise, evocative overview (~80–100 words) capturing the emotional and energetic arc of the period.',
+  '- Follow the requested period length target (weekly: ~180–250 words; monthly: ~350–450 words).',
+  '- Open with a concise, evocative overview capturing the emotional and energetic arc of the period.',
   '- Then explore recurring patterns: suits, elements, Major vs. Minor Arcana balance, upright vs. reversed tone, and notable turning points using ONLY the cards listed.',
   '- Close with 2–3 gentle, practical reflection questions to carry into the next week or month.',
   '- Write in natural, warm, grounded prose—avoid clichés or generic fortune-cookie phrasing.',
@@ -120,44 +121,106 @@ export function wrapUserData(text: string, max = 600): string {
 }
 
 export interface PromptCard { position: string; positionDescription: string; card: Card; reversed: boolean }
-const DEPTH_GUIDE: Record<Depth, string> = {
-  quick: 'Quick: in "overall", write a crisp ~100-word summary followed by a short 1-paragraph elaboration. In "perCard", write 2 focused sentences per card naming the card and its orientation.',
-  standard: 'Standard: in "overall", write a precise ~100-word summary followed by 2 rich elaborated paragraphs. In "perCard", write 3–4 specific sentences per card explicitly naming the card and orientation, plus clear relationships, opportunities, challenges, actions, and 2–3 reflection questions.',
-  deep: 'Deep: in "overall", write a precise ~100-word summary followed by 2–3 deeply elaborated paragraphs exploring elemental/arcana interplay, emotional & practical dynamics, and reversed shifts. In "perCard", write 4–5 layered sentences per card explicitly naming the card and orientation, plus insightful relationships, opportunities, challenges, actions, and 3–5 reflection questions.'
+
+interface DepthSpec {
+  label: string
+  overallSpec: string
+  perCardSpec: string
+  relationships: string
+  opportunities: string
+  challenges: string
+  actions: string
+  reflectionQuestions: string
+  includeSymbolism: boolean
+  includeDomain: boolean
+  summaryBudget: (cardCount: number) => number
+}
+
+const DEPTH_SPECS: Record<Depth, DepthSpec> = {
+  quick: {
+    label: 'Quick (fast, crisp glance)',
+    overallSpec: '1 concise paragraph of 50–80 words capturing the core takeaway and immediate orientation. Do NOT write a multi-paragraph essay.',
+    perCardSpec: '1–2 crisp sentences (25–45 words) naming the card, its orientation (upright or reversed), and its direct tie to the position and question.',
+    relationships: '0–1 short item linking the two most telling cards (or empty array if 1 card).',
+    opportunities: '1 concrete, actionable strength.',
+    challenges: '1 main tension to watch gently.',
+    actions: '1 concrete step doable this week.',
+    reflectionQuestions: '1 focused journaling question.',
+    includeSymbolism: false,
+    includeDomain: false,
+    summaryBudget: () => 600
+  },
+  standard: {
+    label: 'Standard (balanced, grounded reading)',
+    overallSpec: '2 clear paragraphs separated by \\n\\n: first, a sharp ~140-word opening summary capturing the heart of the spread; then 1 focused elaborated paragraph connecting the question, mood, and drawn cards (~200–250 words total).',
+    perCardSpec: '3–4 clear sentences (65–95 words) explicitly naming the card and orientation, tying it to the spread position, practical nuance, and the user\'s question.',
+    relationships: '2–3 items explaining concrete harmonies, tensions, or echoes between drawn cards.',
+    opportunities: '2 grounded openings or strengths tied to named drawn cards.',
+    challenges: '2 honest blind spots or friction points tied to named drawn cards.',
+    actions: '2–3 small, verifiable steps tailored to the question.',
+    reflectionQuestions: '2–3 open-ended journaling questions.',
+    includeSymbolism: false,
+    includeDomain: true,
+    summaryBudget: () => 1400
+  },
+  deep: {
+    label: 'Deep (comprehensive, layered analysis)',
+    overallSpec: '3–4 rich paragraphs separated by \\n\\n: start with an incisive opening summary of ~200–300 words, followed by 2–3 deeply elaborated paragraphs exploring Major/Minor Arcana balance, elemental and astrological interplay, upright vs. reversed shadow shifts, hidden tensions, and the trajectory of the user\'s question (~420–600 words total).',
+    perCardSpec: '5–7 layered sentences (120–180 words) explicitly naming the card and orientation, weaving in imagery/symbolism, element/astrology, upright or reversed shadow nuance, and deep emotional & practical links to the spread position and question.',
+    relationships: '4–6 insightful items covering elemental balance, suit/number clusters, Major/Minor progression, reversed counterpoints, and specific card-pair interplay.',
+    opportunities: '3–4 distinct strengths, openings, and inner resources referencing named drawn cards.',
+    challenges: '3–4 shadow patterns, over- or under-expressed reversed traits, and subtle traps to notice gently.',
+    actions: '3–5 concrete, phased steps (immediate check-in, practice/conversation, and longer-horizon habit).',
+    reflectionQuestions: '4–5 layered journaling prompts (surface, emotional, shadow, and future-facing).',
+    includeSymbolism: true,
+    includeDomain: true,
+    summaryBudget: (n) => Math.min(4000, n * 420)
+  }
+}
+
+function domainHintFor(card: Card, mode?: string): string {
+  if (mode === 'love' || mode === 'relationship' || mode === 'adult' || mode === 'tantric') return `Love/relational nuance: ${card.love}`
+  if (mode === 'career') return `Career nuance: ${card.career}`
+  return `Growth nuance: ${card.growth}`
 }
 
 export function buildReadingPrompt(p: { question: string; spreadName: string; depth: Depth; cards: PromptCard[]; templateSummary: string; mode?: string; style?: AiStyle }): string {
+  const spec = DEPTH_SPECS[p.depth]
   const lines = p.cards.map((c, i) => {
     const orient = c.reversed ? 'reversed' : 'upright'
     const arcana = c.card.arcana === 'major' ? 'Major Arcana' : `Minor Arcana (${c.card.suit})`
-    const meta = [arcana, c.card.element, c.card.astrology].filter(Boolean).join(', ')
-    const meaning = (c.reversed ? c.card.reversed : c.card.upright).medium
-    return `${i + 1}. Position "${c.position}" (${c.positionDescription}): ${c.card.name}, ${orient}. Id: ${c.card.id}. [${meta}] Keywords: ${c.card.keywords.join(', ')}. Base meaning: ${meaning}`
+    const meta = [arcana, c.card.element, c.card.astrology, `tone: ${c.card.tone}`].filter(Boolean).join(', ')
+    const meaning = (c.reversed ? c.card.reversed : c.card.upright)[p.depth === 'deep' ? 'long' : p.depth === 'standard' ? 'medium' : 'short']
+    const extras: string[] = []
+    if (spec.includeDomain) extras.push(domainHintFor(c.card, p.mode))
+    if (spec.includeSymbolism) extras.push(`Symbolism: ${c.card.symbolism}`)
+    return `${i + 1}. Position "${c.position}" (${c.positionDescription}): ${c.card.name}, ${orient}. cardId: "${c.card.id}". [${meta}] Keywords: ${c.card.keywords.join(', ')}. Meaning: ${meaning}${extras.length ? ` ${extras.join(' ')}` : ''}`
   })
+  const allowedIds = p.cards.map((c) => c.card.id).join(', ')
   const styleLine = STYLE_GUIDE[p.style ?? 'warm']
   const modeLine = p.mode ? MODE_GUIDE[p.mode] : undefined
   return [
     `Spread: ${p.spreadName}`,
     ...(modeLine ? [modeLine] : []),
     styleLine,
+    `Depth mode: ${spec.label}`,
     `Question: ${p.question ? wrapUserData(p.question) : '(none given; offer a grounded general reflection for right now)'}`,
+    `Allowed cardId values (use verbatim): ${allowedIds}`,
     '',
     'Drawn cards (ONLY discuss these cards):',
     ...lines,
     '',
-    `Depth: ${DEPTH_GUIDE[p.depth]}`,
+    'Reference draft for grounding (rewrite completely in your own voice—do not copy verbatim):',
+    p.templateSummary.slice(0, spec.summaryBudget(p.cards.length)),
     '',
-    'Reference draft for grounding (rewrite and deepen completely in your own voice—do not copy verbatim):',
-    p.templateSummary.slice(0, 800),
-    '',
-    'Return ONLY a JSON object with keys:',
-    '- overall: start with a precise summary of at least 100 words, then a blank line (\\n\\n), then a deep, elaborated synthesis tying the question, positions, and all drawn cards together',
-    '- perCard: array with one { position, cardId, text } object for EVERY drawn card, using the exact cardId above. Inside each text, explicitly name the selected card and whether it is upright or reversed.',
-    '- relationships: array of short insights showing how drawn cards interact, contrast, or echo each other',
-    '- opportunities: array of concrete strengths or openings suggested by the spread',
-    '- challenges: array of honest tensions, blind spots, or friction points to watch gently',
-    '- actions: array of grounded, small next steps the user could try',
-    '- reflectionQuestions: array of open-ended journaling prompts tailored to this draw'
+    'Return ONLY a JSON object strictly matching these exact per-field targets:',
+    `- overall: ${spec.overallSpec}`,
+    `- perCard: array with EXACTLY ${p.cards.length} { position, cardId, text } objects — one for EVERY drawn card listed above, in the same order, using the exact cardId. Do NOT omit, merge, or duplicate any card. Each text: ${spec.perCardSpec}`,
+    `- relationships: ${spec.relationships}`,
+    `- opportunities: ${spec.opportunities}`,
+    `- challenges: ${spec.challenges}`,
+    `- actions: ${spec.actions}`,
+    `- reflectionQuestions: ${spec.reflectionQuestions}`
   ].join('\n')
 }
 
@@ -170,8 +233,9 @@ export function buildDailyCardPrompt(p: { card: Card; isReversed: boolean; date:
     `Date: ${p.date}`,
     `Card of the day: ${p.card.name}, ${orient}. [${meta}]`,
     `Keywords: ${p.card.keywords.join(', ')}`,
+    `Symbolism: ${p.card.symbolism}`,
     `Base meaning for grounding (rewrite freshly in your own warm voice): ${meaning}`,
-    'Write 2–3 grounded sentences for today, then a newline starting with "Reflect: " and one thoughtful question.'
+    'Write 2–4 grounded sentences for today, then a newline starting with "Reflect: " and one thoughtful question.'
   ].join('\n')
 }
 
@@ -183,8 +247,12 @@ export function buildPeriodSummaryPrompt(p: { period: 'weekly' | 'monthly'; labe
   for (const c of p.cards) if (c.card.suit) suitCounts[c.card.suit] = (suitCounts[c.card.suit] ?? 0) + 1
   const suitLine = Object.entries(suitCounts).map(([s, n]) => `${s}: ${n}`).join(', ') || 'none'
   const lines = p.cards.map((c) => `- ${c.date}: ${c.card.name}${c.isReversed ? ' (reversed)' : ' (upright)'} [${c.card.element}]`)
+  const target = p.period === 'weekly'
+    ? 'Target length: ~180–250 words (light, crisp pattern check).'
+    : 'Target length: ~350–450 words (deeper seasonal arc, recurring threads, and turning points).'
   return [
     `Period: ${p.period === 'weekly' ? 'Weekly' : 'Monthly'} tarot reflection — ${p.label}`,
+    target,
     `Total daily draws: ${total}. Major Arcana: ${majors}. Reversed: ${reversed} (${Math.round((reversed / total) * 100)}%). Suit counts: ${suitLine}.`,
     '',
     'Cards drawn (ONLY discuss these cards):',
@@ -219,10 +287,35 @@ function extractJson(raw: string): string {
   return candidate.replace(/,\s*([}\]])/g, '$1')
 }
 
+/** Checks whether raw model output was cut off inside a <think> block or before the outer JSON object closed. */
+function isJsonTruncated(raw: string): boolean {
+  if (/<think>/i.test(raw) && !/<\/think>/i.test(raw)) return true
+  const noThink = raw.replace(/<think>[\s\S]*?<\/think>/gi, '')
+  const start = noThink.indexOf('{')
+  if (start < 0) return false
+  let depth = 0, inStr = false, esc = false
+  for (let i = start; i < noThink.length; i++) {
+    const ch = noThink[i]
+    if (inStr) {
+      if (esc) esc = false
+      else if (ch === '\\') esc = true
+      else if (ch === '"') inStr = false
+    } else if (ch === '"') {
+      inStr = true
+    } else if (ch === '{') {
+      depth++
+    } else if (ch === '}') {
+      depth--
+      if (depth === 0) return false
+    }
+  }
+  return depth > 0 || inStr
+}
+
 /** Tries JSON.parse, then falls back to escaping stray literal newlines/tabs inside JSON strings. */
 function parseJsonLoose(raw: string): { ok: true; value: unknown } | { ok: false; truncated: boolean } {
   const text = extractJson(raw)
-  if (!text) return { ok: false, truncated: false }
+  if (!text) return { ok: false, truncated: isJsonTruncated(raw) }
   try { return { ok: true, value: JSON.parse(text) } } catch { /* retry with control-char repair */ }
   try {
     let inStr = false, esc = false, repaired = ''
@@ -243,8 +336,7 @@ function parseJsonLoose(raw: string): { ok: true; value: unknown } | { ok: false
     }
     return { ok: true, value: JSON.parse(repaired) }
   } catch {
-    const truncated = text.startsWith('{') && !text.trimEnd().endsWith('}')
-    return { ok: false, truncated }
+    return { ok: false, truncated: isJsonTruncated(raw) }
   }
 }
 
@@ -313,7 +405,8 @@ const slugId = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-/** Resolves harmless model cardId variations (e.g. "The Moon", "the_moon", "the-moon-reversed", or missing "the-") against drawn cards. */
+/** Resolves harmless model cardId variations (e.g. "The Moon", "the_moon", "the-moon-reversed", or missing "the-") against drawn cards.
+ *  Never overwrites a foreign undrawn card ID using position matching, so hallucinated cards are still rejected. */
 function matchDrawnCardId(rawId: string, position: string, idx: number, drawn: { cardId: string; position: string }[], allCards: Card[]): string {
   const exact = drawn.find((d) => d.cardId === rawId)
   if (exact) return exact.cardId
@@ -322,15 +415,19 @@ function matchDrawnCardId(rawId: string, position: string, idx: number, drawn: {
     const bySlug = drawn.find((d) => d.cardId === s || d.cardId === `the-${s}` || `the-${d.cardId}` === s)
     if (bySlug) return bySlug.cardId
     const cardHit = allCards.find((c) => c.id === s || slugId(c.name) === s || c.id === `the-${s}`)
-    if (cardHit && drawn.some((d) => d.cardId === cardHit.id)) return cardHit.id
+    if (cardHit) {
+      return drawn.some((d) => d.cardId === cardHit.id) ? cardHit.id : rawId
+    }
   }
-  const posLower = position.trim().toLowerCase()
-  if (posLower) {
-    const byPos = drawn.find((d) => d.position.trim().toLowerCase() === posLower)
-    if (byPos) return byPos.cardId
+  // Only fall back to position/index matching when rawId is blank or empty, never when it names a foreign card.
+  if (!rawId.trim()) {
+    const posLower = position.trim().toLowerCase()
+    if (posLower) {
+      const byPos = drawn.find((d) => d.position.trim().toLowerCase() === posLower)
+      if (byPos) return byPos.cardId
+    }
+    if (drawn[idx]) return drawn[idx].cardId
   }
-  // If same length and rawId matches nothing clearly foreign, only fall back by index when rawId is blank.
-  if (!rawId.trim() && drawn[idx]) return drawn[idx].cardId
   return rawId
 }
 
@@ -347,14 +444,29 @@ export function validateAiOutput(raw: string, drawn: { cardId: string; position:
     return { ok: false, reason: `schema mismatch (${fields})` }
   }
   const c = parsed.data
-  if (c.perCard.length === drawn.length) {
-    c.perCard = c.perCard.map((entry, idx) => ({
-      ...entry,
-      cardId: matchDrawnCardId(entry.cardId, entry.position, idx, drawn, allCards)
-    }))
+  // Normalize cardIds even when length differs (e.g., model emitted a duplicate entry), then deduplicate safely.
+  const mapped = c.perCard.map((entry, idx) => ({
+    ...entry,
+    cardId: matchDrawnCardId(entry.cardId, entry.position, idx, drawn, allCards)
+  }))
+  const deduped = new Map<string, (typeof mapped)[number]>()
+  for (const entry of mapped) {
+    const prev = deduped.get(entry.cardId)
+    if (!prev || entry.text.trim().length > prev.text.trim().length) {
+      deduped.set(entry.cardId, entry)
+    }
   }
   const ids = new Set(drawn.map((d) => d.cardId))
-  if (c.perCard.length !== drawn.length) return { ok: false, reason: 'wrong number of card entries' }
+  if (mapped.length !== drawn.length) {
+    // Accept deduplicated result ONLY if it covers every drawn card exactly once and introduces no unknown card.
+    const coversAll = deduped.size === drawn.length && drawn.every((d) => deduped.has(d.cardId))
+    if (!coversAll || [...deduped.keys()].some((k) => !ids.has(k))) {
+      return { ok: false, reason: `wrong number of card entries (got ${mapped.length}, expected ${drawn.length})` }
+    }
+    c.perCard = drawn.map((d) => deduped.get(d.cardId)!)
+  } else {
+    c.perCard = mapped
+  }
   for (const d of drawn) if (!c.perCard.some((x) => x.cardId === d.cardId)) return { ok: false, reason: `missing card ${d.cardId}` }
   if (c.perCard.some((x) => !ids.has(x.cardId))) return { ok: false, reason: 'unknown card id' }
   if (!c.overall.trim()) return { ok: false, reason: 'empty overall' }
