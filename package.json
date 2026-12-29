@@ -18,11 +18,11 @@
     "bench": "tsx scripts/bench-models.ts",
     "rebuild": "electron-builder install-app-deps",
     "build:icons": "node scripts/build-icons.mjs",
-    "dist": "npm run gen:deck && npm run build && electron-builder --mac",
-    "dist:mac": "npm run gen:deck && npm run build && electron-builder --mac",
-    "dist:win": "npm run gen:deck && npm run build && electron-builder --win",
-    "dist:win:nsis": "npm run gen:deck && npm run build && electron-builder --win nsis",
-    "dist:win:portable": "npm run gen:deck && npm run build && electron-builder --win portable"
+    "dist": "npm run gen:deck && npm run build && electron-builder --mac --publish never",
+    "dist:mac": "npm run gen:deck && npm run build && electron-builder --mac --publish never",
+    "dist:win": "npm run gen:deck && npm run build && electron-builder --win --publish never",
+    "dist:win:nsis": "npm run gen:deck && npm run build && electron-builder --win nsis --publish never",
+    "dist:win:portable": "npm run gen:deck && npm run build && electron-builder --win portable --publish never"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
