@@ -59,6 +59,7 @@ export const CHANNELS = [
   'ai:remove',
   'ai:memoryCheck',
   'ai:generate',
+  'ai:translate',
   'ai:cancel',
   'ai:unload',
   'ai:followUp',

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { InterpretationContent } from '@shared/schemas'
 import type { ChatMessage } from '@shared/ipc'
 import type { Depth, ReadingRecord, Spread } from '@shared/types'
+import { AI_LANGUAGES, getLanguageInfo, type AiLanguage } from '@shared/languages'
 import { api, errMsg } from '@/lib/api'
 import { useApp } from '@/stores/app'
 import { depthLabel } from '@/lib/strings'
@@ -25,7 +26,9 @@ export function ReadingResult({ reading: initial, spread, onChange, autoAi = fal
   const { settings, flash, go, cardById } = useApp()
   const [reading, setReading] = useState(initial)
   const [busy, setBusy] = useState(false)
-  const [aiState, setAiState] = useState<{ running: boolean; tokens: number; note?: string }>({ running: false, tokens: 0 })
+  const [aiState, setAiState] = useState<{ running: boolean; tokens: number; mode?: 'read' | 'translate'; targetLang?: AiLanguage; note?: string }>({ running: false, tokens: 0 })
+  const [translateOpen, setTranslateOpen] = useState(false)
+  const translateRef = useRef<HTMLDivElement>(null)
   const [modelReady, setModelReady] = useState(false)
   const jobRef = useRef<string | null>(null)
   const autoRanRef = useRef<string | null>(null)
@@ -45,19 +48,50 @@ export function ReadingResult({ reading: initial, spread, onChange, autoAi = fal
         setAiState((s) => ({ ...s, running: true, tokens: s.tokens + 1 }))
       }
     })
-    const offDone = api.on('ai:done', async (p: { jobId: string; readingId: string; source: string; reason?: string }) => {
+    const offDone = api.on('ai:done', async (p: { jobId: string; readingId: string; source: string; action?: 'translate'; language?: AiLanguage; reason?: string }) => {
       if (jobRef.current ? p.jobId !== jobRef.current : p.readingId !== reading.id) return
       jobRef.current = null
-      setAiState({ running: false, tokens: 0, note: p.source === 'ai' ? undefined : `AI reading unavailable (${p.reason ?? 'unknown'}). Showing the offline reading.` })
+      if (p.action === 'translate') {
+        const langName = getLanguageInfo(p.language).nativeLabel
+        setAiState({
+          running: false,
+          tokens: 0,
+          note: p.source === 'ai' ? undefined : `Translation unavailable (${p.reason ?? 'unknown'}). Kept your current reading.`
+        })
+        if (p.source === 'ai') flash(`Translated to ${langName}`)
+      } else {
+        setAiState({ running: false, tokens: 0, note: p.source === 'ai' ? undefined : `AI reading unavailable (${p.reason ?? 'unknown'}). Showing the offline reading.` })
+      }
       const r = await api.readings.get({ id: p.readingId }); if (r) update(r)
     })
     return () => { offTok(); offDone() }
-  }, [update, reading.id])
+  }, [update, reading.id, flash])
+
+  useEffect(() => {
+    if (!translateOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (translateRef.current && !translateRef.current.contains(e.target as Node)) setTranslateOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setTranslateOpen(false) }
+    window.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey) }
+  }, [translateOpen])
 
   const runAi = useCallback(async (id: string) => {
-    setAiState({ running: true, tokens: 0 })
+    setAiState({ running: true, tokens: 0, mode: 'read' })
     try { jobRef.current = (await api.ai.generate({ readingId: id })).jobId } catch (e) { setAiState({ running: false, tokens: 0, note: errMsg(e) }) }
   }, [])
+
+  const runTranslate = useCallback(async (language: AiLanguage) => {
+    setTranslateOpen(false)
+    setAiState({ running: true, tokens: 0, mode: 'translate', targetLang: language })
+    try {
+      jobRef.current = (await api.ai.translate({ readingId: reading.id, language })).jobId
+    } catch (e) {
+      setAiState({ running: false, tokens: 0, note: errMsg(e) })
+    }
+  }, [reading.id])
 
   // Automatically interpret with AI when a model is connected, auto-AI is enabled, and this reading isn't AI-written yet.
   useEffect(() => {
@@ -109,13 +143,58 @@ export function ReadingResult({ reading: initial, spread, onChange, autoAi = fal
           {(['quick', 'standard', 'deep'] as Depth[]).map((d) => <button key={d} disabled={busy} className={`btn !py-1 ${reading.depth === d ? 'btn-primary' : ''}`} aria-pressed={reading.depth === d} onClick={() => regenerate(d)}>{depthLabel[d]}</button>)}
         </div>
         {modelReady ? (
-          <button
-            className={`btn !py-1 ${interp?.source !== 'ai' ? 'btn-primary' : ''}`}
-            disabled={aiState.running || busy}
-            onClick={() => runAi(reading.id)}
-          >
-            {interp?.source === 'ai' ? '✦ Re-read with AI' : '✦ Read with AI'}
-          </button>
+          <>
+            <button
+              className={`btn !py-1 ${interp?.source !== 'ai' ? 'btn-primary' : ''}`}
+              disabled={aiState.running || busy}
+              onClick={() => runAi(reading.id)}
+            >
+              {interp?.source === 'ai' ? '✦ Re-read with AI' : '✦ Read with AI'}
+            </button>
+            {c && (
+              <div className="relative" ref={translateRef}>
+                <button
+                  type="button"
+                  className="btn !py-1"
+                  disabled={aiState.running || busy}
+                  aria-haspopup="menu"
+                  aria-expanded={translateOpen}
+                  onClick={() => setTranslateOpen((o) => !o)}
+                >
+                  文A Translate ▾
+                </button>
+                {translateOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Translate reading to language"
+                    className="absolute left-0 top-full mt-1.5 z-40 min-w-[230px] rounded-xl border border-[var(--gold)]/55 bg-[var(--panel)] p-1.5 shadow-2xl"
+                  >
+                    <div className="px-2.5 py-1 text-[11px] uppercase tracking-wider muted">
+                      Available languages ({AI_LANGUAGES.length})
+                    </div>
+                    {AI_LANGUAGES.map((lang) => {
+                      const isDefault = (settings.ai_language || 'en') === lang.id
+                      return (
+                        <button
+                          key={lang.id}
+                          type="button"
+                          role="menuitem"
+                          className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[var(--panel2)] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                          onClick={() => void runTranslate(lang.id)}
+                        >
+                          <span>
+                            <span className="block font-medium text-sm text-[var(--text)]">{lang.nativeLabel}</span>
+                            <span className="block text-xs muted">{lang.description}</span>
+                          </span>
+                          {isDefault && <span className="chip text-[10px] !py-0.5 !px-2">Default</span>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         ) : (
           <button className="btn !py-1 muted" onClick={() => go('settings')} title="Connect Ollama, Bionic Studio, or a local .gguf model in Settings">
             Connect AI to re-read
@@ -125,9 +204,21 @@ export function ReadingResult({ reading: initial, spread, onChange, autoAi = fal
       {aiState.running && (
         <ArcaneLoader
           className="mb-3"
-          prefix={interp?.source === 'ai' ? 'Re-reading: ' : undefined}
-          phrases={READING_PHRASES}
-          subtitle="Weaving your cards, positions, and symbolism together…"
+          prefix={aiState.mode === 'translate' ? `Translating to ${getLanguageInfo(aiState.targetLang).nativeLabel}: ` : interp?.source === 'ai' ? 'Re-reading: ' : undefined}
+          phrases={
+            aiState.mode === 'translate'
+              ? [
+                  'Carrying each card’s meaning across languages…',
+                  'Keeping every word warm and easy to read…',
+                  'Polishing the final translation…'
+                ]
+              : READING_PHRASES
+          }
+          subtitle={
+            aiState.mode === 'translate'
+              ? 'Translating this exact reading without changing the cards…'
+              : 'Weaving your cards, positions, and symbolism together…'
+          }
           action={<button className="btn !py-1" onClick={() => api.ai.cancel()}>Cancel</button>}
         />
       )}

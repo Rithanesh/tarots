@@ -78,6 +78,7 @@ export function ProfileSelect() {
   }
 
   return (
+    <>
     <div
       className="h-full relative overflow-auto flex flex-col justify-center items-center p-6 md:p-10 drag"
       style={{
@@ -280,29 +281,30 @@ export function ProfileSelect() {
       )}
 
       <p className="no-drag muted text-xs text-center mt-5">{S.disclaimer}</p>
-
-      {creating && (
-        <CreateProfile
-          onClose={() => setCreating(false)}
-          onDone={async (p) => {
-            setCreating(false)
-            await load()
-            await open(p)
-          }}
-        />
-      )}
-      {deleting && (
-        <DeleteProfileModal
-          p={deleting}
-          onClose={() => setDeleting(null)}
-          onDeleted={(until) => {
-            setUndo({ p: deleting, until })
-            setDeleting(null)
-            void load()
-          }}
-        />
-      )}
     </div>
+
+    {creating && (
+      <CreateProfile
+        onClose={() => setCreating(false)}
+        onDone={async (p) => {
+          setCreating(false)
+          await load()
+          await open(p)
+        }}
+      />
+    )}
+    {deleting && (
+      <DeleteProfileModal
+        p={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={(until) => {
+          setUndo({ p: deleting, until })
+          setDeleting(null)
+          void load()
+        }}
+      />
+    )}
+    </>
   )
 }
 

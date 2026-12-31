@@ -7,6 +7,7 @@ import { CardImage } from '@/components/CardImage'
 import { DeckStudio } from '@/components/DeckStudio'
 import { AiConnection } from '@/components/AiConnection'
 import { S } from '@/lib/strings'
+import { AI_LANGUAGES } from '@shared/languages'
 
 const Sec = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="panel mb-4"><h2 className="h2 mb-3">{title}</h2>{children}</section>
 const gb = (n: number | null) => (n ? `${(n / 1024 ** 3).toFixed(1)} GB` : 'size unknown')
@@ -16,7 +17,7 @@ type SettingsTab = 'general' | 'decks' | 'ai' | 'profile' | 'about'
 const TABS: { id: SettingsTab; label: string; keywords: string }[] = [
   { id: 'general', label: 'General', keywords: 'appearance theme dark light motion readings reversal depth streak pdf template export parchment celestial botanical minimal' },
   { id: 'decks', label: 'Decks', keywords: 'default deck studio clone custom image web wikimedia adult 18+ kamasutra shunga' },
-  { id: 'ai', label: 'AI Model', keywords: 'ai model bionic lm studio ollama openai anthropic claude gemini openrouter deepseek groq cloud api key custom gguf download url sha-256 threads context temperature tokens idle unload' },
+  { id: 'ai', label: 'AI Model', keywords: 'ai model bionic lm studio ollama openai anthropic claude gemini openrouter deepseek groq cloud api key custom language english tamil தமிழ் gguf download url sha-256 threads context temperature tokens idle unload' },
   { id: 'profile', label: 'Profile & Data', keywords: 'profile pin name backup restore zip switch data privacy' },
   { id: 'about', label: 'About', keywords: 'about credits licenses version privacy disclaimer' }
 ]
@@ -53,7 +54,7 @@ export function Settings() {
     matches('default deck images wikimedia') ||
     matches('deck studio clone customize') ||
     matches('adult content 18+ kamasutra shunga erotic') ||
-    matches('ai model bionic lm studio ollama openai anthropic claude gemini openrouter deepseek groq cloud api key custom gguf download url sha-256 threads context temperature tokens idle unload') ||
+    matches('ai model bionic lm studio ollama openai anthropic claude gemini openrouter deepseek groq cloud api key custom language english tamil தமிழ் gguf download url sha-256 threads context temperature tokens idle unload') ||
     matches('profile and data backup restore pin switch') ||
     matches('about credits licenses version privacy')
 
@@ -171,7 +172,7 @@ export function Settings() {
         </>
       )}
 
-      {showTab('ai') && matches('ai model bionic lm studio ollama openai anthropic claude gemini openrouter deepseek groq cloud api key custom gguf download url sha-256 threads context temperature tokens idle unload') && <AiSettings />}
+      {showTab('ai') && matches('ai model bionic lm studio ollama openai anthropic claude gemini openrouter deepseek groq cloud api key custom language english tamil தமிழ் gguf download url sha-256 threads context temperature tokens idle unload') && <AiSettings />}
 
       {showTab('profile') && matches('profile and data backup restore pin switch') && (
         <Sec title="Profile and data">
@@ -224,6 +225,13 @@ function AiSettings() {
     <Sec title="AI model (optional)">
       <p className="muted text-sm mb-3">The app works fully offline without AI. If you add a model, readings can be written more personally, all on this computer. If the model fails, you keep the offline reading.</p>
       <label className="flex gap-2 items-center mb-3"><input type="checkbox" checked={settings.ai_enabled !== 'false'} onChange={(e) => setSetting('ai_enabled', String(e.target.checked))} /> Write readings with the AI model automatically</label>
+      <Field label="AI reading language" hint="Choose the language for AI readings, daily reflections, summaries, and follow-up chat.">
+        <select className="input" value={settings.ai_language || 'en'} onChange={(e) => setSetting('ai_language', e.target.value)}>
+          {AI_LANGUAGES.map((lang) => (
+            <option key={lang.id} value={lang.id}>{lang.nativeLabel} — {lang.description}</option>
+          ))}
+        </select>
+      </Field>
       <Field label="AI reading voice / style" hint="Guides how your connected model phrases readings.">
         <select className="input" value={settings.ai_style || 'warm'} onChange={(e) => setSetting('ai_style', e.target.value)}>
           <option value="warm">Warm &amp; gentle — reassuring, compassionate voice</option>

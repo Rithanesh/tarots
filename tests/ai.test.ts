@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { bundledContent } from '../electron/services/content'
-import { buildReadingPrompt, validateAiOutput, wrapUserData, SYSTEM_PROMPT, FOLLOW_UP_SYSTEM_PROMPT, buildFollowUpPrompt, PROMPT_VERSION } from '../electron/services/ai/prompt'
+import { buildReadingPrompt, buildTranslatePrompt, validateAiOutput, wrapUserData, SYSTEM_PROMPT, FOLLOW_UP_SYSTEM_PROMPT, buildFollowUpPrompt, PROMPT_VERSION } from '../electron/services/ai/prompt'
 import { AiReader } from '../electron/services/ai/aiReader'
 import type { InferenceTransport } from '../electron/services/ai/transport'
 import { ModelManager, detectHardware, memoryCheck, DEFAULT_MODEL_SETTINGS } from '../electron/services/models'
@@ -30,7 +30,8 @@ describe('prompt safety', () => {
     expect(w).not.toMatch(/>>>.*>>>/)
   })
   it('system prompt forbids predictions and other cards', () => {
-    expect(PROMPT_VERSION).toBe('p5')
+    expect(PROMPT_VERSION).toBe('p6')
+    expect(SYSTEM_PROMPT).toMatch(/simple, everyday language/i)
     expect(SYSTEM_PROMPT).toMatch(/Never predict death, illness, pregnancy/)
     expect(SYSTEM_PROMPT).toMatch(/ONLY the cards/)
     expect(FOLLOW_UP_SYSTEM_PROMPT).toMatch(/Never predict death, illness, pregnancy/)
@@ -102,11 +103,18 @@ describe('prompt safety', () => {
     const q = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', depth: 'quick', cards, templateSummary: 'x'.repeat(3000) })
     const s = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', depth: 'standard', cards, templateSummary: 'x'.repeat(3000) })
     const d = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', depth: 'deep', cards, templateSummary: 'x'.repeat(3000) })
-    expect(q).toContain('50–80 words'); expect(q).not.toContain('Symbolism:')
-    expect(s).toContain('~140-word opening summary')
-    expect(d).toContain('~200–300 words'); expect(d).toContain('Symbolism:')
+    expect(q).toContain('110–140 words'); expect(q).not.toContain('Symbolism:')
+    expect(s).toContain('~200-word opening summary')
+    expect(d).toContain('~260–360 words'); expect(d).toContain('Symbolism:')
     expect(d.length).toBeGreaterThan(s.length)
     expect(s.length).toBeGreaterThan(q.length)
+
+    const single = buildReadingPrompt({ question: 'Hi?', spreadName: 'Daily', depth: 'quick', cards: [cards[0]], templateSummary: 'draft' })
+    expect(single).toContain('Single-card reading focus')
+
+    const tamil = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', depth: 'standard', language: 'ta', cards, templateSummary: 'draft' })
+    expect(tamil).toContain('எளிய தமிழ்')
+    expect(tamil).toContain('JSON keys and ALL "cardId" values strictly in English')
   })
   it('reading prompt lists only drawn cards and orientation', () => {
     const p = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', mode: 'tantric', style: 'poetic', depth: 'quick', cards, templateSummary: 'draft' })
@@ -156,6 +164,17 @@ describe('AI output validation', () => {
       ]
     })
     expect(validateAiOutput(extraUnknown, drawn, content.cards)).toEqual({ ok: false, reason: 'wrong number of card entries (got 3, expected 2)' })
+
+    const extraMeta = good({
+      perCard: [
+        { position: 'Past', cardId: 'the-sun', text: 'Joy lit your past.' },
+        { position: 'Future', cardId: 'two-of-cups', text: 'Balance in a bond needs honest talk.' },
+        { position: 'Summary', cardId: 'synthesis', text: 'Together these point to warmth and honesty.' }
+      ]
+    })
+    const metaRes = validateAiOutput(extraMeta, drawn, content.cards)
+    expect(metaRes.ok).toBe(true)
+    if (metaRes.ok) expect(metaRes.content.perCard.map((p) => p.cardId)).toEqual(['the-sun', 'two-of-cups'])
   })
 })
 
@@ -237,7 +256,32 @@ describe('AiReader fallback', () => {
     } as unknown as InferenceTransport
     const r4 = new AiReader(deepTr, () => DEFAULT_MODEL_SETTINGS)
     await r4.generateReading({ ...base, depth: 'deep' })
-    expect(seenMaxTokens).toBeGreaterThanOrEqual(4600)
+    expect(seenMaxTokens).toBeGreaterThanOrEqual(5200)
+    await r4.generateReading({ ...base, depth: 'standard', language: 'ta' })
+    expect(seenMaxTokens).toBeGreaterThanOrEqual(4200)
+  })
+  it('translateReading preserves positions, cardIds, tendency, and notice while setting tr-<lang> version', async () => {
+    const source = JSON.parse(good({ tendency: { label: 'Leaning yes', reasoning: 'Warm cards.' }, notice: '18+ note.' }))
+    const tp = buildTranslatePrompt({ content: source, targetLanguage: 'ta' })
+    expect(tp).toContain('தமிழ் (Tamil)')
+    expect(tp).toContain('EXACTLY 2')
+    const translated = good({
+      overall: 'நம்பிக்கையான மாற்றம்.',
+      perCard: [
+        { position: 'Wrong pos', cardId: 'the-sun', text: 'மகிழ்ச்சியான கடந்த காலம்.' },
+        { position: 'Also wrong', cardId: 'two-of-cups', text: 'நேர்மையான பேச்சு உறவை வலுப்படுத்தும்.' }
+      ]
+    })
+    const tr = fakeTransport(async () => translated)
+    const r = new AiReader(tr, () => DEFAULT_MODEL_SETTINGS)
+    const out = await r.translateReading({ jobId: 'tr1', modelPath: '/m.gguf', content: source, targetLanguage: 'ta', allCards: content.cards, onToken: () => {} })
+    expect(out.source).toBe('ai')
+    if (out.source === 'ai') {
+      expect(out.promptVersion).toBe('tr-ta')
+      expect(out.content.perCard.map((p) => p.position)).toEqual(['Past', 'Future'])
+      expect(out.content.tendency).toEqual(source.tendency)
+      expect(out.content.notice).toBe('18+ note.')
+    }
   })
   it('followUp rejects empty and banned predictive responses', async () => {
     const empty = new AiReader(fakeTransport(async () => '   '), () => DEFAULT_MODEL_SETTINGS)

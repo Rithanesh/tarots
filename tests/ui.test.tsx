@@ -101,3 +101,29 @@ describe('inline emphasis rendering', () => {
     expect(html).not.toContain('<script>')
   })
 })
+
+describe('modal focus and drag safety', () => {
+  it('adds no-drag, respects child autoFocus, and keeps input focus across re-renders', async () => {
+    const { Modal } = await import('../src/components/ui')
+    const { rerender } = render(
+      <div className="drag">
+        <Modal title="New profile" onClose={() => {}}>
+          <input aria-label="Name" autoFocus />
+        </Modal>
+      </div>
+    )
+    const dialog = screen.getByRole('dialog', { name: 'New profile' })
+    const input = screen.getByLabelText('Name')
+    expect(dialog.className).toContain('no-drag')
+    expect(dialog.parentElement?.className).toContain('no-drag')
+    expect(document.activeElement).toBe(input)
+    rerender(
+      <div className="drag">
+        <Modal title="New profile" onClose={() => {}}>
+          <input aria-label="Name" autoFocus />
+        </Modal>
+      </div>
+    )
+    expect(document.activeElement).toBe(input)
+  })
+})

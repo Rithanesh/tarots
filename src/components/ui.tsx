@@ -2,17 +2,22 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
-    ref.current?.focus()
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    // Respect child autoFocus inputs instead of stealing focus back onto the dialog container.
+    if (ref.current && !ref.current.contains(document.activeElement)) {
+      ref.current.focus()
+    }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current() }
     window.addEventListener('keydown', k)
     return () => { window.removeEventListener('keydown', k); prev?.focus() }
-  }, [onClose])
+  }, [])
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="panel w-full max-w-lg max-h-[90vh] overflow-auto">
-        <div className="flex items-center justify-between mb-3"><h2 className="h2">{title}</h2><button className="btn" onClick={onClose} aria-label="Close">✕</button></div>
+    <div className="no-drag fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onCloseRef.current() }}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="no-drag panel w-full max-w-lg max-h-[90vh] overflow-auto">
+        <div className="flex items-center justify-between mb-3"><h2 className="h2">{title}</h2><button className="btn" onClick={() => onCloseRef.current()} aria-label="Close">✕</button></div>
         {children}
       </div>
     </div>

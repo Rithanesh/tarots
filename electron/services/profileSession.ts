@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { openDb, migrate, PROFILE_MIGRATIONS, type Db } from './db'
+import { AI_LANGUAGE_IDS } from '@shared/languages'
 import type { Content } from './content'
 import { buildShuffledDeck, rollReversed, secureShuffle, type DeckSlot, type RandomInt } from '@shared/engine/rng'
 import { assertTransition } from '@shared/engine/state'
@@ -12,7 +13,7 @@ import type { DailyCard, Depth, FavoriteCard, Insights, JournalEntry, Mode, Read
 export const DEFAULT_DECK = 'arcana-original'
 export const SETTING_DEFAULTS = {
   deck_id: DEFAULT_DECK, reversal_probability: '0.5', default_depth: 'standard', theme: 'dark', reduced_motion: 'system',
-  streak_enabled: 'false', ai_enabled: 'true', ai_style: 'warm', auto_fetch_images: 'false', adult_enabled: 'false',
+  streak_enabled: 'false', ai_enabled: 'true', ai_style: 'warm', ai_language: 'en', auto_fetch_images: 'false', adult_enabled: 'false',
   pdf_template: 'parchment', pdf_thumbnails: 'true'
 } as const
 export type SettingKey = keyof typeof SETTING_DEFAULTS
@@ -58,6 +59,7 @@ export class ProfileSession {
     if (key === 'theme' && !['dark', 'light'].includes(value)) throw new Error('bad theme')
     if (key === 'reduced_motion' && !['system', 'on', 'off'].includes(value)) throw new Error('bad reduced_motion')
     if (key === 'ai_style' && !['warm', 'direct', 'poetic', 'reflective'].includes(value)) throw new Error('bad ai_style')
+    if (key === 'ai_language' && !(AI_LANGUAGE_IDS as readonly string[]).includes(value)) throw new Error('bad ai_language')
     if (key === 'pdf_template' && !['parchment', 'celestial', 'botanical', 'minimal'].includes(value)) throw new Error('bad pdf_template')
     if (key === 'deck_id' && !/^[a-z0-9-]+$/.test(value)) throw new Error('bad deck_id')
     if (['streak_enabled', 'ai_enabled', 'auto_fetch_images', 'adult_enabled', 'pdf_thumbnails'].includes(key) && !['true', 'false'].includes(value)) throw new Error('bad boolean setting')

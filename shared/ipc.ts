@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { Card, DailyCard, DeckInfo, FavoriteCard, HardwareInfo, Insights, JournalEntry, ModelInfo, ModelSettings, ProfileSummary, ReadingRecord, Spread } from './types'
 import { DepthSchema } from './schemas'
 import { CLOUD_PROVIDER_IDS, type CloudProviderId } from './cloudProviders'
+import { AI_LANGUAGE_IDS } from './languages'
 
 const id = z.object({ id: z.string().min(1).max(64) })
 const tags = z.array(z.string().max(40)).max(20)
@@ -20,7 +21,7 @@ export const IPC = {
   'catalog:spreads': z.undefined(),
   'catalog:decks': z.undefined(),
   'settings:get': z.undefined(),
-  'settings:set': z.object({ key: z.enum(['deck_id', 'reversal_probability', 'default_depth', 'theme', 'reduced_motion', 'streak_enabled', 'ai_enabled', 'ai_style', 'auto_fetch_images', 'adult_enabled', 'pdf_template', 'pdf_thumbnails']), value: z.string().max(40) }),
+  'settings:set': z.object({ key: z.enum(['deck_id', 'reversal_probability', 'default_depth', 'theme', 'reduced_motion', 'streak_enabled', 'ai_enabled', 'ai_style', 'ai_language', 'auto_fetch_images', 'adult_enabled', 'pdf_template', 'pdf_thumbnails']), value: z.string().max(40) }),
   'readings:create': z.object({ spreadId: z.string(), question: z.string().max(500).optional(), depth: DepthSchema.optional() }),
   'readings:get': id, 'readings:spread': id, 'readings:shuffle': id, 'readings:reveal': id, 'readings:revealAll': id, 'readings:save': id, 'readings:remove': id,
   'readings:pick': z.object({ id: z.string(), index: z.number().int().min(0).max(200) }),
@@ -54,6 +55,7 @@ export const IPC = {
   'ai:remove': z.object({ fileName: z.string().max(120) }),
   'ai:memoryCheck': z.object({ fileName: z.string().max(120) }),
   'ai:generate': z.object({ readingId: z.string() }),
+  'ai:translate': z.object({ readingId: z.string(), language: z.enum(AI_LANGUAGE_IDS) }),
   'ai:cancel': z.undefined(),
   'ai:unload': z.undefined(),
   'ai:followUp': z.object({ readingId: z.string(), message: z.string().min(1).max(500) }),
@@ -160,7 +162,7 @@ export interface Api {
     setSettings(i: In<'ai:setSettings'>): Promise<ModelSettings>; download(i: In<'ai:download'>): Promise<string>; cancelDownload(i: In<'ai:cancelDownload'>): Promise<void>
     importLocal(): Promise<string | null>; select(i: In<'ai:select'>): Promise<void>; remove(i: In<'ai:remove'>): Promise<void>
     memoryCheck(i: In<'ai:memoryCheck'>): Promise<{ ok: boolean; message: string }>
-    generate(i: In<'ai:generate'>): Promise<{ jobId: string }>; cancel(): Promise<void>; unload(): Promise<void>
+    generate(i: In<'ai:generate'>): Promise<{ jobId: string }>; translate(i: In<'ai:translate'>): Promise<{ jobId: string }>; cancel(): Promise<void>; unload(): Promise<void>
     followUp(i: In<'ai:followUp'>): Promise<{ ok: true; text: string } | { ok: false; reason: string; message?: string }>
     daily(i: In<'ai:daily'>): Promise<{ ok: true; text: string } | { ok: false; reason: string }>
     periodSummary(i: In<'ai:periodSummary'>): Promise<{ ok: true; text: string } | { ok: false; reason: string }>

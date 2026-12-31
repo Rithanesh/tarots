@@ -15,7 +15,7 @@ import { OpenAiClient, validateOpenAiUrl, pickOpenAiModel } from '../services/ai
 import type { ImageFetcher, PoolSpec } from '../services/imageFetcher'
 import { renderArtCredits } from '@shared/credits'
 import { totalmem } from 'node:os'
-import type { AiStyle, PromptCard } from '../services/ai/prompt'
+import type { AiLanguage, AiStyle, PromptCard } from '../services/ai/prompt'
 import { sniffImage } from '../services/imageSafety'
 
 export interface Deps {
@@ -199,7 +199,8 @@ export function createHandlers(d: Deps): HandlerMap {
       const p = promptCards(readingId)
       const resolved = await d.aiConn.resolve(); const modelPath = resolved.ref; const modelId = resolved.label || null
       const style = (session.getSettings().ai_style || 'warm') as AiStyle
-      void d.ai.generateReading({ jobId, modelPath, question: p.question, spreadName: p.spreadName, mode: p.mode, style, depth: p.depth, cards: p.cards, templateSummary: p.summary, allCards: d.pm.content.cards, onToken: (text) => d.emit('ai:token', { jobId, readingId, text }) })
+      const language = (session.getSettings().ai_language === 'ta' ? 'ta' : 'en') as AiLanguage
+      void d.ai.generateReading({ jobId, modelPath, question: p.question, spreadName: p.spreadName, mode: p.mode, style, language, depth: p.depth, cards: p.cards, templateSummary: p.summary, allCards: d.pm.content.cards, onToken: (text) => d.emit('ai:token', { jobId, readingId, text }) })
         .then((out) => {
           if (session.isClosed) return // profile switched mid-job: discard
           if (out.source === 'ai') {
@@ -212,12 +213,50 @@ export function createHandlers(d: Deps): HandlerMap {
         })
       return { jobId }
     },
+    'ai:translate': async ({ readingId, language }) => {
+      const session = S()
+      const jobId = randomUUID()
+      const rec = session.getReading(readingId)
+      if (!rec?.interpretation?.content) throw new Error('No interpretation to translate yet')
+      const resolved = await d.aiConn.resolve()
+      const modelPath = resolved.ref
+      const modelId = resolved.label || null
+      const sourceContent = rec.interpretation.content
+      void d.ai
+        .translateReading({
+          jobId,
+          modelPath,
+          content: sourceContent,
+          targetLanguage: language,
+          allCards: d.pm.content.cards,
+          onToken: (text) => d.emit('ai:token', { jobId, readingId, text })
+        })
+        .then((out) => {
+          if (session.isClosed) return
+          if (out.source === 'ai') {
+            session.storeInterpretation(readingId, {
+              source: 'ai',
+              modelId,
+              depth: rec.depth,
+              promptVersion: out.promptVersion,
+              content: out.content
+            })
+            const cur = session.getReading(readingId)
+            if (cur && cur.state !== 'saved') session.save(readingId)
+            d.emit('ai:done', { jobId, readingId, source: 'ai', action: 'translate', language })
+          } else {
+            d.emit('ai:done', { jobId, readingId, source: 'rules', action: 'translate', language, reason: out.reason })
+          }
+        })
+      return { jobId }
+    },
     'ai:cancel': () => d.ai.cancelAll(),
     'ai:unload': () => d.ai.unload(),
     'ai:followUp': async ({ readingId, message }) => {
       const session = S(); const jobId = randomUUID()
       const history = session.listMessages(readingId, 6)
-      const out = await d.ai.followUp({ jobId, modelPath: (await d.aiConn.resolve()).ref, reading: readingText(readingId), history, message, onToken: (text) => d.emit('ai:token', { jobId, readingId, text }) })
+      const language = (session.getSettings().ai_language === 'ta' ? 'ta' : 'en') as AiLanguage
+      const out = await d.ai.followUp({ jobId, modelPath: (await d.aiConn.resolve()).ref, reading: readingText(readingId), history, message, language, onToken: (text) => d.emit('ai:token', { jobId, readingId, text }) })
       if (session.isClosed) return { ok: false as const, reason: 'profile changed' }
       if (!out.ok) return out.reason === 'distress'
         ? { ok: false as const, reason: 'distress', message: 'It sounds like things may be heavy right now. Please consider reaching out to someone you trust or a local support service. The reading chat is paused.' }
@@ -230,12 +269,14 @@ export function createHandlers(d: Deps): HandlerMap {
       const jobId = randomUUID()
       const card = cardOf(cardId)
       const resolved = await d.aiConn.resolve()
+      const language = (session.getSettings().ai_language === 'ta' ? 'ta' : 'en') as AiLanguage
       const out = await d.ai.generateDaily({
         jobId,
         modelPath: resolved.ref,
         card,
         isReversed,
         date,
+        language,
         onToken: (text) => d.emit('ai:token', { jobId, readingId: `daily:${date}`, text })
       })
       if (session.isClosed) return { ok: false as const, reason: 'profile changed' }
@@ -246,12 +287,14 @@ export function createHandlers(d: Deps): HandlerMap {
       const jobId = randomUUID()
       const resolved = await d.aiConn.resolve()
       const mapped = cards.map((c) => ({ date: c.date, card: cardOf(c.cardId), isReversed: c.isReversed }))
+      const language = (session.getSettings().ai_language === 'ta' ? 'ta' : 'en') as AiLanguage
       const out = await d.ai.generatePeriodSummary({
         jobId,
         modelPath: resolved.ref,
         period,
         label,
         cards: mapped,
+        language,
         onToken: (text) => d.emit('ai:token', { jobId, readingId: `summary:${period}:${label}`, text })
       })
       if (session.isClosed) return { ok: false as const, reason: 'profile changed' }
