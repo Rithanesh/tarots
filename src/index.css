@@ -7,7 +7,7 @@
   --bg: #f6f1e7; --bg2: #efe7d6; --panel: #ffffff; --panel2: #f3ecdc; --text: #2a1a4a; --muted: #6a5b88; --gold: #8a5a00; --accent: #a8416f; --line: #d8cbb0; --danger: #b3261e; --ok: #1d6b3c;
 }
 html, body, #root { height: 100%; }
-body { margin: 0; background: radial-gradient(1200px 700px at 70% -10%, var(--bg2), var(--bg)); color: var(--text); font-family: ui-serif, Georgia, "Times New Roman", serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: radial-gradient(1200px 700px at 70% -10%, var(--bg2), var(--bg)); color: var(--text); font-family: ui-serif, Georgia, "Times New Roman", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", "Latha", serif; -webkit-font-smoothing: antialiased; }
 @layer base { button, input, textarea, select { font: inherit; color: inherit; } }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
 .drag { -webkit-app-region: drag; }

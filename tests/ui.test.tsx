@@ -126,4 +126,18 @@ describe('modal focus and drag safety', () => {
     )
     expect(document.activeElement).toBe(input)
   })
+
+  it('auto-logs in immediately when creating a new profile with a 4-digit PIN', async () => {
+    installBridge()
+    const { App } = await import('../src/App')
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: /New profile/i }))
+    await user.type(await screen.findByLabelText('Name'), 'Priya')
+    await user.click(screen.getByLabelText(/Lock this profile with a 4-digit PIN/i))
+    await user.type(await screen.findByLabelText('New PIN digit 1'), '1234')
+    await user.click(screen.getByRole('button', { name: 'Create' }))
+    await screen.findByText(/Good (morning|afternoon|evening), Priya/)
+    cleanup()
+  }, 20000)
 })

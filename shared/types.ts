@@ -35,6 +35,7 @@ export interface ReadingRecord {
   /** Shuffled order is only exposed as indices (0..77) so the UI cannot peek at card faces. */
   deckSize: number
   picks: number[]
+  notes?: string
 }
 
 export interface StoredInterpretation {
@@ -93,6 +94,7 @@ export interface ModelSettings { threads: number; contextLength: number; tempera
 
 export interface Insights {
   totalReadings: number
+  allTimeReadings?: number
   topCards: { cardId: string; count: number }[]
   suitCounts: Record<string, number>
   majorRatio: number

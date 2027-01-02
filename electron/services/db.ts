@@ -117,5 +117,9 @@ CREATE TABLE period_summaries (
   PRIMARY KEY (period, period_key)
 );
 `
+  },
+  {
+    version: 3,
+    sql: `ALTER TABLE readings ADD COLUMN notes TEXT NOT NULL DEFAULT '';`
   }
 ]

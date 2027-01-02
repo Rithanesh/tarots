@@ -17,12 +17,12 @@ export function Spreads() {
           <div className="font-semibold flex items-center gap-1.5 flex-wrap mb-1">
             <span>{s.name}</span>
             <InfoTip text={spreadPurposeOf(s)} label={`About ${s.name}`} />
-            <span className="chip">{s.cardCount}</span>
+            <span className="chip">{s.id === 'month-ahead' ? '5–7 cards (by month)' : s.cardCount}</span>
             <span className="chip">{spreadCategoryOf(s)}</span>
             {!s.builtin && <span className="chip">custom</span>}
           </div>
           <p className="muted text-sm mb-2">{s.description}</p>
-          <ol className="text-sm list-decimal pl-5 mb-3">{s.positions.map((p) => <li key={p.label}>{p.label}</li>)}</ol>
+          <ol className="text-sm list-decimal pl-5 mb-3">{s.positions.map((p, i) => <li key={`${i}-${p.label}`}>{p.label}</li>)}</ol>
           <div className="flex gap-2"><button className="btn btn-primary !py-1" onClick={() => go('new', { spread: s.id })}>Use</button>
             {!s.builtin && <button className="btn btn-danger !py-1" onClick={async () => { try { await api.spreads.removeCustom({ id: s.id }); void load() } catch (e) { flash(errMsg(e)) } }}>Delete</button>}</div></li>))}</ul>
       {creating && <Create onClose={() => setCreating(false)} onDone={() => { setCreating(false); void load() }} />}

@@ -283,16 +283,17 @@ export function ProfileSelect() {
       <p className="no-drag muted text-xs text-center mt-5">{S.disclaimer}</p>
     </div>
 
-    {creating && (
-      <CreateProfile
-        onClose={() => setCreating(false)}
-        onDone={async (p) => {
-          setCreating(false)
-          await load()
-          await open(p)
-        }}
-      />
-    )}
+      {creating && (
+        <CreateProfile
+          onClose={() => setCreating(false)}
+          onDone={async (p, createdPin) => {
+            setCreating(false)
+            await load()
+            setSelectedId(p.id)
+            await open(p, createdPin)
+          }}
+        />
+      )}
     {deleting && (
       <DeleteProfileModal
         p={deleting}
@@ -345,19 +346,25 @@ function DeleteProfileModal({ p, onClose, onDeleted }: { p: ProfileSummary; onCl
   )
 }
 
-function CreateProfile({ onClose, onDone }: { onClose: () => void; onDone: (p: ProfileSummary) => void }) {
+function CreateProfile({ onClose, onDone }: { onClose: () => void; onDone: (p: ProfileSummary, pin?: string) => void | Promise<void> }) {
   const flash = useApp((s) => s.flash)
   const [name, setName] = useState('')
   const [avatar, setAvatar] = useState(AVATARS[0])
   const [desc, setDesc] = useState('')
   const [usePin, setUsePin] = useState(false)
   const [pin, setPin] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const submit = async () => {
+    if (busy || !name.trim() || (usePin && pin.length !== 4)) return
+    setBusy(true)
+    const chosenPin = usePin && pin.length === 4 ? pin : undefined
     try {
-      onDone(await api.profiles.create({ name, avatar, description: desc, pin: usePin && pin.length === 4 ? pin : undefined }))
+      const created = await api.profiles.create({ name, avatar, description: desc, pin: chosenPin })
+      await onDone(created, chosenPin)
     } catch (e) {
       flash(errMsg(e))
+      setBusy(false)
     }
   }
 
@@ -398,14 +405,14 @@ function CreateProfile({ onClose, onDone }: { onClose: () => void; onDone: (p: P
       </label>
       {usePin && (
         <div className="mb-3 py-2">
-          <PinBoxes value={pin} onChange={setPin} label="New PIN" />
+          <PinBoxes value={pin} onChange={setPin} autoFocus label="New PIN" />
           <p className="muted text-xs text-center mt-2">{S.pinNote}</p>
         </div>
       )}
       <div className="flex justify-end gap-2 mt-2">
-        <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" disabled={!name.trim() || (usePin && pin.length !== 4)} onClick={() => void submit()}>
-          Create
+        <button className="btn" disabled={busy} onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" disabled={busy || !name.trim() || (usePin && pin.length !== 4)} onClick={() => void submit()}>
+          {busy ? 'Creating…' : 'Create'}
         </button>
       </div>
     </Modal>

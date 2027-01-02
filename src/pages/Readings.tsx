@@ -94,7 +94,7 @@ export function Readings() {
                   <span className="chip">{it.interpretation?.source === 'ai' ? '✦ AI' : 'Rules'}</span>
                   {it.state === 'saved' && <span className="chip">saved</span>}
                 </div>
-                <div className="muted text-sm">{new Date(it.createdAt).toLocaleString()} · {it.cards.map((c) => cardById.get(c.cardId)?.name + (c.isReversed ? ' ↺' : '')).join(', ')}</div>
+                <div className="muted text-sm">{new Date(it.createdAt).toLocaleString()} · {it.cards.map((c) => (cardById.get(c.cardId)?.name ?? c.cardId) + (c.isReversed ? ' ↺' : '')).join(', ')}</div>
                 {it.question && <div className="text-sm truncate">“{it.question}”</div>}
               </button>
               <button className="btn btn-danger !py-1" onClick={() => setConfirm(it)} aria-label={`Delete ${it.spreadName} reading`}>Delete</button>

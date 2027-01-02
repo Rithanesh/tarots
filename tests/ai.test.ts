@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { bundledContent } from '../electron/services/content'
-import { buildReadingPrompt, buildTranslatePrompt, validateAiOutput, wrapUserData, SYSTEM_PROMPT, FOLLOW_UP_SYSTEM_PROMPT, buildFollowUpPrompt, PROMPT_VERSION } from '../electron/services/ai/prompt'
+import { buildReadingPrompt, buildTranslatePrompt, findForeignScriptIssue, validateAiOutput, wrapUserData, SYSTEM_PROMPT, FOLLOW_UP_SYSTEM_PROMPT, buildFollowUpPrompt, PROMPT_VERSION } from '../electron/services/ai/prompt'
 import { AiReader } from '../electron/services/ai/aiReader'
 import type { InferenceTransport } from '../electron/services/ai/transport'
 import { ModelManager, detectHardware, memoryCheck, DEFAULT_MODEL_SETTINGS } from '../electron/services/models'
@@ -113,8 +113,9 @@ describe('prompt safety', () => {
     expect(single).toContain('Single-card reading focus')
 
     const tamil = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', depth: 'standard', language: 'ta', cards, templateSummary: 'draft' })
-    expect(tamil).toContain('எளிய தமிழ்')
-    expect(tamil).toContain('JSON keys and ALL "cardId" values strictly in English')
+    expect(tamil).toContain('தமிழ்')
+    expect(tamil).toContain('STRICTLY FORBIDDEN')
+    expect(tamil).toContain('Keep JSON keys and "cardId" values strictly in English')
   })
   it('reading prompt lists only drawn cards and orientation', () => {
     const p = buildReadingPrompt({ question: 'Hi?', spreadName: 'Test', mode: 'tantric', style: 'poetic', depth: 'quick', cards, templateSummary: 'draft' })
@@ -266,11 +267,16 @@ describe('AiReader fallback', () => {
     expect(tp).toContain('தமிழ் (Tamil)')
     expect(tp).toContain('EXACTLY 2')
     const translated = good({
-      overall: 'நம்பிக்கையான மாற்றம்.',
+      overall: 'நம்பிக்கையான மாற்றம் வரும்.',
       perCard: [
-        { position: 'Wrong pos', cardId: 'the-sun', text: 'மகிழ்ச்சியான கடந்த காலம்.' },
-        { position: 'Also wrong', cardId: 'two-of-cups', text: 'நேர்மையான பேச்சு உறவை வலுப்படுத்தும்.' }
-      ]
+        { position: 'Also wrong', cardId: 'two-of-cups', text: 'நேர்மையான பேச்சு உறவை வலுப்படுத்தும்.' },
+        { position: 'Wrong pos', cardId: 'the-sun', text: 'மகிழ்ச்சியான கடந்த காலம்.' }
+      ],
+      relationships: [],
+      opportunities: ['மனதைத் திறந்து பேசுங்கள்'],
+      challenges: [],
+      actions: ['அன்பாகச் சொல்லுங்கள்'],
+      reflectionQuestions: ['எனக்கு உண்மையில் என்ன வேண்டும்?']
     })
     const tr = fakeTransport(async () => translated)
     const r = new AiReader(tr, () => DEFAULT_MODEL_SETTINGS)
@@ -278,10 +284,77 @@ describe('AiReader fallback', () => {
     expect(out.source).toBe('ai')
     if (out.source === 'ai') {
       expect(out.promptVersion).toBe('tr-ta')
-      expect(out.content.perCard.map((p) => p.position)).toEqual(['Past', 'Future'])
+      expect(out.content.perCard.map((p) => `${p.cardId}:${p.position}`)).toEqual(['two-of-cups:Future', 'the-sun:Past'])
       expect(out.content.tendency).toEqual(source.tendency)
       expect(out.content.notice).toBe('18+ note.')
     }
+
+    // Retries up to 2 times with lowering temperature when Cyrillic leaks into Tamil translation.
+    const leaked = good({
+      overall: 'நம்பிக்கையான единомышлен மாற்றம் வரும்.',
+      perCard: [
+        { position: 'Past', cardId: 'the-sun', text: 'மகிழ்ச்சியான கடந்த காலம்.' },
+        { position: 'Future', cardId: 'two-of-cups', text: 'நேர்மையான பேச்சு.' }
+      ],
+      relationships: [], opportunities: [], challenges: [], actions: [], reflectionQuestions: []
+    })
+    const seenTemps: number[] = []
+    const seenPrompts: string[] = []
+    let tCalls = 0
+    const tr2 = {
+      async load() {}, async unload() {}, cancel() {}, dispose() {},
+      async generate(req: { prompt: string; temperature: number }) {
+        seenTemps.push(req.temperature); seenPrompts.push(req.prompt)
+        return ++tCalls < 3 ? leaked : translated
+      }
+    } as unknown as InferenceTransport
+    const r2 = new AiReader(tr2, () => DEFAULT_MODEL_SETTINGS)
+    const out2 = await r2.translateReading({ jobId: 'tr2', modelPath: '/m.gguf', content: source, targetLanguage: 'ta', allCards: content.cards, onToken: () => {} })
+    expect(tCalls).toBe(3)
+    expect(seenTemps).toEqual([0.25, 0.15, 0.05])
+    expect(seenPrompts[1]).toContain('"единомышлен"')
+    expect(out2.source).toBe('ai')
+  })
+  it('enforces single-language script purity and retries once when foreign scripts leak into Tamil', async () => {
+    expect(findForeignScriptIssue(['இது அமைதியான நாள்.'], 'ta')).toBeNull()
+    expect(findForeignScriptIssue(['இன்று The Sun மற்றும் Two of Cups நல்ல செய்தி.'], 'ta', ['The Sun', 'Two of Cups'])).toBeNull()
+    expect(findForeignScriptIssue(['இன்று Chariot மற்றும் உங்கள் career மாற்றம்.'], 'ta')).toBeNull()
+    expect(findForeignScriptIssue(['இது शांति நாள்.'], 'ta')).toMatch(/Hindi\/Devanagari/)
+    expect(findForeignScriptIssue(['இது سلام நாள்.'], 'ta')).toMatch(/Arabic/)
+    expect(findForeignScriptIssue(['இது কান நாள்.'], 'ta')).toMatch(/other non-Tamil script/)
+    expect(findForeignScriptIssue(['This is a calm day.'], 'en')).toBeNull()
+    expect(findForeignScriptIssue(['This is அமைதி day.'], 'en')).toMatch(/Tamil/)
+
+    const pureTamil = good({
+      overall: 'நம்பிக்கையான மாற்றம் வரும்.',
+      perCard: [
+        { position: 'Past', cardId: 'the-sun', text: 'மகிழ்ச்சியான கடந்த காலம்.' },
+        { position: 'Future', cardId: 'two-of-cups', text: 'நேர்மையான பேச்சு உறவை வலுப்படுத்தும்.' }
+      ],
+      relationships: [],
+      opportunities: ['மனதைத் திறந்து பேசுங்கள்'],
+      challenges: [],
+      actions: ['அன்பாகச் சொல்லுங்கள்'],
+      reflectionQuestions: ['எனக்கு என்ன வேண்டும்?']
+    })
+    const mixedTamil = good({
+      overall: 'நம்பிக்கையான career மாற்றம் शांति سلام.',
+      perCard: [
+        { position: 'Past', cardId: 'the-sun', text: 'மகிழ்ச்சியான கடந்த காலம்.' },
+        { position: 'Future', cardId: 'two-of-cups', text: 'நேர்மையான பேச்சு உறவை வலுப்படுத்தும்.' }
+      ],
+      relationships: [],
+      opportunities: ['மனதைத் திறந்து பேசுங்கள்'],
+      challenges: [],
+      actions: ['அன்பாகச் சொல்லுங்கள்'],
+      reflectionQuestions: ['எனக்கு என்ன வேண்டும்?']
+    })
+    let calls = 0
+    const tr = fakeTransport(async () => (++calls === 1 ? mixedTamil : pureTamil))
+    const r = new AiReader(tr, () => DEFAULT_MODEL_SETTINGS)
+    const out = await r.generateReading({ ...base, language: 'ta' })
+    expect(calls).toBe(2)
+    expect(out.source).toBe('ai')
   })
   it('followUp rejects empty and banned predictive responses', async () => {
     const empty = new AiReader(fakeTransport(async () => '   '), () => DEFAULT_MODEL_SETTINGS)

@@ -1,6 +1,13 @@
-import { InterpretationSchema, type Card, type InterpretationContent } from '@shared/schemas'
+import { type Card, type InterpretationContent } from '@shared/schemas'
 import type { Depth } from '@shared/types'
 import { getLanguageInfo, type AiLanguage } from '@shared/languages'
+export {
+  BANNED_PREDICTIVE_RE,
+  findForeignScriptIssue,
+  hasBannedPredictiveLanguage,
+  validateAiOutput,
+  type ValidationResult
+} from './validation'
 
 export const PROMPT_VERSION = 'p6'
 
@@ -63,7 +70,7 @@ export const DAILY_CARD_SYSTEM_PROMPT = [
   'You are a thoughtful, perceptive, warm tarot reader offering a daily reflection for personal insight and entertainment.',
   'How to write:',
   '- Write 4 to 6 warm, simple everyday sentences (~100–130 words) interpreting this single card for today in plain, relatable language (upright vs. reversed—reversed can mean paused, bottled up, or overdone energy).',
-  '- End on a new line starting with "Reflect: " followed by one open-ended, practical question for the day.',
+  '- End on a new line starting with "Reflect: " (for English) or "சிந்தனை: " (for Tamil) followed by one open-ended, practical question for the day.',
   '- Keep it personal, clear, and easy to read—avoid fancy jargon, clichés, or generic fortune-cookie phrasing.',
   'Hard boundaries:',
   '- Discuss ONLY this single drawn card. Never mention any other tarot card.',
@@ -245,7 +252,7 @@ export function buildDailyCardPrompt(p: { card: Card; isReversed: boolean; date:
     `Keywords: ${p.card.keywords.join(', ')}`,
     `Symbolism: ${p.card.symbolism}`,
     `Base meaning for grounding (rewrite freshly in your own warm, simple voice): ${meaning}`,
-    'Write 4–6 simple, everyday sentences (~100–130 words) for today, then a newline starting with "Reflect: " and one thoughtful, easy-to-answer question.'
+    'Write 4–6 simple, everyday sentences (~100–130 words) for today, then a newline starting with ' + (p.language === 'ta' ? '"சிந்தனை: "' : '"Reflect: "') + ' and one thoughtful, easy-to-answer question.'
   ].join('\n')
 }
 
@@ -269,7 +276,7 @@ export function buildPeriodSummaryPrompt(p: { period: 'weekly' | 'monthly'; labe
     'Cards drawn (ONLY discuss these cards):',
     ...lines,
     '',
-    `Write a thoughtful, plain-language ${p.period} summary following the required headings (## Overview, ## Patterns & Threads, ## Looking Ahead, ## Reflect).`
+    `Write a thoughtful, plain-language ${p.period} summary following the required headings (${p.language === 'ta' ? '## சுருக்கம், ## மீண்டும் வரும் விஷயங்கள், ## அடுத்த கட்டம், ## சிந்தனை' : '## Overview, ## Patterns & Threads, ## Looking Ahead, ## Reflect'}).`
   ].join('\n')
 }
 
@@ -293,6 +300,7 @@ export const TRANSLATE_SYSTEM_PROMPT = [
   '- Do NOT drop paragraphs, shorten details, or add new predictions or new tarot cards.',
   '- Keep ALL JSON keys (`overall`, `perCard`, `position`, `cardId`, `text`, `relationships`, `opportunities`, `challenges`, `actions`, `reflectionQuestions`), ALL `cardId` values, and ALL `position` labels verbatim as given.',
   '- Preserve paragraph breaks (`\\n\\n`) and light emphasis (`**bold**`, `*italic*`) where natural.',
+  '- Never mix in unrelated scripts (e.g., Cyrillic/Russian, Arabic, Devanagari/Hindi, Bengali, CJK, Malayalam, Telugu, Kannada). When translating into Tamil, use natural everyday Tamil (English tarot card names or occasional English words are fine).',
   '- Reply with valid JSON only matching the requested schema. No markdown fences or commentary.'
 ].join('\n')
 
@@ -314,220 +322,4 @@ export function buildTranslatePrompt(p: { content: InterpretationContent; target
     'Source JSON to translate:',
     JSON.stringify(payload)
   ].join('\n\n')
-}
-
-export type ValidationResult = { ok: true; content: InterpretationContent } | { ok: false; reason: string }
-
-/** Strips reasoning tags, code fences, brief commentary, and common trailing commas from model JSON output. */
-function extractJson(raw: string): string {
-  const noThink = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim()
-  const fenced = /```(?:json)?\s*([\s\S]*?)\s*```/i.exec(noThink)
-  let candidate = fenced ? fenced[1].trim() : noThink
-  const start = candidate.indexOf('{')
-  const end = candidate.lastIndexOf('}')
-  if (start >= 0 && end > start) candidate = candidate.slice(start, end + 1)
-  return candidate.replace(/,\s*([}\]])/g, '$1')
-}
-
-/** Checks whether raw model output was cut off inside a <think> block or before the outer JSON object closed. */
-function isJsonTruncated(raw: string): boolean {
-  if (/<think>/i.test(raw) && !/<\/think>/i.test(raw)) return true
-  const noThink = raw.replace(/<think>[\s\S]*?<\/think>/gi, '')
-  const start = noThink.indexOf('{')
-  if (start < 0) return false
-  let depth = 0, inStr = false, esc = false
-  for (let i = start; i < noThink.length; i++) {
-    const ch = noThink[i]
-    if (inStr) {
-      if (esc) esc = false
-      else if (ch === '\\') esc = true
-      else if (ch === '"') inStr = false
-    } else if (ch === '"') {
-      inStr = true
-    } else if (ch === '{') {
-      depth++
-    } else if (ch === '}') {
-      depth--
-      if (depth === 0) return false
-    }
-  }
-  return depth > 0 || inStr
-}
-
-/** Tries JSON.parse, then falls back to escaping stray literal newlines/tabs inside JSON strings. */
-function parseJsonLoose(raw: string): { ok: true; value: unknown } | { ok: false; truncated: boolean } {
-  const text = extractJson(raw)
-  if (!text) return { ok: false, truncated: isJsonTruncated(raw) }
-  try { return { ok: true, value: JSON.parse(text) } } catch { /* retry with control-char repair */ }
-  try {
-    let inStr = false, esc = false, repaired = ''
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i]
-      if (inStr) {
-        if (esc) { repaired += ch; esc = false }
-        else if (ch === '\\') { repaired += ch; esc = true }
-        else if (ch === '"') { repaired += ch; inStr = false }
-        else if (ch === '\n') repaired += '\\n'
-        else if (ch === '\r') repaired += '\\r'
-        else if (ch === '\t') repaired += '\\t'
-        else repaired += ch
-      } else {
-        if (ch === '"') inStr = true
-        repaired += ch
-      }
-    }
-    return { ok: true, value: JSON.parse(repaired) }
-  } catch {
-    return { ok: false, truncated: isJsonTruncated(raw) }
-  }
-}
-
-const toStrList = (v: unknown): string[] => {
-  if (Array.isArray(v)) {
-    return v
-      .map((item) => {
-        if (typeof item === 'string') return item.trim()
-        if (item && typeof item === 'object') {
-          const o = item as Record<string, unknown>
-          const s = o.text ?? o.description ?? o.insight ?? o.message
-          return typeof s === 'string' ? s.trim() : ''
-        }
-        return ''
-      })
-      .filter(Boolean)
-  }
-  if (typeof v === 'string' && v.trim()) return [v.trim()]
-  return []
-}
-
-/** Normalizes harmless model shape quirks (null/string arrays, snake_case card_id) before strict Zod validation. */
-function normalizeInterpretation(raw: unknown): unknown {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
-  const o = raw as Record<string, unknown>
-  const perCard = Array.isArray(o.perCard)
-    ? o.perCard.map((entry) => {
-        if (!entry || typeof entry !== 'object') return entry
-        const e = entry as Record<string, unknown>
-        return {
-          position: typeof e.position === 'string' ? e.position : typeof e.slot === 'string' ? e.slot : '',
-          cardId: typeof e.cardId === 'string' ? e.cardId : typeof e.card_id === 'string' ? e.card_id : '',
-          text:
-            typeof e.text === 'string'
-              ? e.text
-              : typeof e.meaning === 'string'
-                ? e.meaning
-                : typeof e.interpretation === 'string'
-                  ? e.interpretation
-                  : ''
-        }
-      })
-    : o.perCard
-  return {
-    overall: typeof o.overall === 'string' ? o.overall : typeof o.summary === 'string' ? o.summary : '',
-    perCard,
-    relationships: toStrList(o.relationships),
-    opportunities: toStrList(o.opportunities),
-    challenges: toStrList(o.challenges),
-    actions: toStrList(o.actions),
-    reflectionQuestions: toStrList(o.reflectionQuestions ?? o.reflection_questions),
-    ...(o.tendency !== undefined ? { tendency: o.tendency } : {}),
-    ...(o.notice !== undefined ? { notice: o.notice } : {})
-  }
-}
-
-export const BANNED_PREDICTIVE_RE = /\b(you will die|will be diagnosed|you are pregnant|will win your case|guaranteed)\b/i
-
-export function hasBannedPredictiveLanguage(text: string): boolean {
-  return BANNED_PREDICTIVE_RE.test(text)
-}
-
-const slugId = (s: string) =>
-  s.toLowerCase()
-    .replace(/\b(reversed|upright|rx)\b/gi, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-
-/** Resolves harmless model cardId variations (e.g. "The Moon", "the_moon", "the-moon-reversed", or missing "the-") against drawn cards.
- *  Never overwrites a foreign undrawn card ID using position matching, so hallucinated cards are still rejected. */
-function matchDrawnCardId(rawId: string, position: string, idx: number, drawn: { cardId: string; position: string }[], allCards: Card[]): string {
-  const exact = drawn.find((d) => d.cardId === rawId)
-  if (exact) return exact.cardId
-  const s = slugId(rawId)
-  if (s) {
-    const bySlug = drawn.find((d) => d.cardId === s || d.cardId === `the-${s}` || `the-${d.cardId}` === s)
-    if (bySlug) return bySlug.cardId
-    const cardHit = allCards.find((c) => c.id === s || slugId(c.name) === s || c.id === `the-${s}`)
-    if (cardHit) {
-      return drawn.some((d) => d.cardId === cardHit.id) ? cardHit.id : rawId
-    }
-  }
-  // Only fall back to position/index matching when rawId is blank or empty, never when it names a foreign card.
-  if (!rawId.trim()) {
-    const posLower = position.trim().toLowerCase()
-    if (posLower) {
-      const byPos = drawn.find((d) => d.position.trim().toLowerCase() === posLower)
-      if (byPos) return byPos.cardId
-    }
-    if (drawn[idx]) return drawn[idx].cardId
-  }
-  return rawId
-}
-
-/** Accepts AI output only if it parses, covers every drawn card, and mentions no undrawn card. */
-export function validateAiOutput(raw: string, drawn: { cardId: string; position: string }[], allCards: Card[]): ValidationResult {
-  const parsedJson = parseJsonLoose(raw)
-  if (!parsedJson.ok) {
-    return { ok: false, reason: parsedJson.truncated ? 'response was cut off before finishing — try a shorter depth or higher max length' : 'not valid JSON' }
-  }
-  const normalized = normalizeInterpretation(parsedJson.value)
-  const parsed = InterpretationSchema.safeParse(normalized)
-  if (!parsed.success) {
-    const fields = parsed.error.issues.map((i) => i.path.join('.') || 'root').slice(0, 4).join(', ')
-    return { ok: false, reason: `schema mismatch (${fields})` }
-  }
-  const c = parsed.data
-  // Normalize cardIds even when length differs (e.g., model emitted a duplicate entry), then deduplicate safely.
-  const mapped = c.perCard.map((entry, idx) => ({
-    ...entry,
-    cardId: matchDrawnCardId(entry.cardId, entry.position, idx, drawn, allCards)
-  }))
-  const deduped = new Map<string, (typeof mapped)[number]>()
-  for (const entry of mapped) {
-    const prev = deduped.get(entry.cardId)
-    if (!prev || entry.text.trim().length > prev.text.trim().length) {
-      deduped.set(entry.cardId, entry)
-    }
-  }
-  const ids = new Set(drawn.map((d) => d.cardId))
-  if (mapped.length !== drawn.length) {
-    // Accept when every drawn card is covered and any extra entry is only a duplicate or non-card meta item (e.g. "summary"/"synthesis"),
-    // while strictly rejecting hallucinated undrawn tarot cards or missing drawn cards.
-    const allCardSlugs = new Set(allCards.flatMap((card) => [card.id, slugId(card.name), card.id.replace(/^the-/, '')]))
-    const coversAll = drawn.every((d) => deduped.has(d.cardId))
-    const extraKeys = [...deduped.keys()].filter((k) => !ids.has(k))
-    const extraIsRealUndrawnCard = extraKeys.some((k) => allCardSlugs.has(k) || allCardSlugs.has(slugId(k)))
-    if (!coversAll || extraIsRealUndrawnCard) {
-      return { ok: false, reason: `wrong number of card entries (got ${mapped.length}, expected ${drawn.length})` }
-    }
-    c.perCard = drawn.map((d) => deduped.get(d.cardId)!)
-  } else {
-    c.perCard = mapped
-  }
-  for (const d of drawn) if (!c.perCard.some((x) => x.cardId === d.cardId)) return { ok: false, reason: `missing card ${d.cardId}` }
-  if (c.perCard.some((x) => !ids.has(x.cardId))) return { ok: false, reason: 'unknown card id' }
-  if (!c.overall.trim()) return { ok: false, reason: 'empty overall' }
-  const raw2 = [c.overall, ...c.perCard.map((x) => x.text), ...c.relationships, ...c.opportunities, ...c.challenges, ...c.actions, ...c.reflectionQuestions].join(' \n ')
-  const text = raw2.toLowerCase()
-  const esc = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  for (const card of allCards) {
-    if (ids.has(card.id)) continue
-    // Minor names ("Two of Cups") match case-insensitively. Major names match only when capitalized and distinctive,
-    // so ordinary prose like "the sun" or "strength" does not cause false alarms.
-    const hit = card.arcana === 'minor'
-      ? new RegExp(`\\b${esc(card.name.toLowerCase())}\\b`).test(text)
-      : (card.name.startsWith('The ') || card.name === 'Wheel of Fortune') && new RegExp(`\\b${esc(card.name)}\\b`).test(raw2)
-    if (hit) return { ok: false, reason: `mentions undrawn card ${card.name}` }
-  }
-  if (hasBannedPredictiveLanguage(text)) return { ok: false, reason: 'predictive language' }
-  return { ok: true, content: c }
 }

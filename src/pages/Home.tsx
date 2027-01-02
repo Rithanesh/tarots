@@ -12,7 +12,7 @@ import { CardImage, ReversedBadge } from '@/components/CardImage'
 import { ArcaneLoader, InfoTip, PageHeader, RichInline } from '@/components/ui'
 
 function splitDailyReflection(text: string): { body: string; reflect: string | null } {
-  const m = /\n\s*Reflect:\s*([\s\S]+)$/i.exec(text.trim())
+  const m = /\n\s*(?:Reflect|சிந்தனை|சிந்திக்க|பிரதிபலிப்பு)\s*[:：]\s*([\s\S]+)$/i.exec(text.trim())
   if (m) return { body: text.slice(0, m.index).trim(), reflect: m[1].trim() }
   return { body: text.trim(), reflect: null }
 }
@@ -23,7 +23,7 @@ const BEGIN_ITEMS: { spread?: string; icon: string; label: string; tip: string }
   { spread: 'yes-no', icon: '◐', label: 'Yes / No tendency', tip: 'Single-card leaning with reasoning for straightforward reflective questions.' },
   { spread: 'love', icon: '♡', label: 'Love reading', tip: '5-card spread exploring how you show up, what your heart wants, what helps, what to watch, and next step.' },
   { spread: 'celtic-cross', icon: '✚', label: 'Celtic Cross (10 cards)', tip: 'The classic 10-card deep dive mapping the full inner and outer picture of a situation.' },
-  { spread: 'month-ahead', icon: '☽', label: 'Month ahead', tip: 'One overall monthly theme plus a card for each of the next four weeks.' }
+  { spread: 'month-ahead', icon: '☽', label: 'Month ahead', tip: 'One overall monthly theme plus a card for each calendar week of the chosen month (4, 5, or 6 weeks).' }
 ]
 
 export function Home() {
@@ -36,8 +36,11 @@ export function Home() {
   const [modelReady, setModelReady] = useState(false)
   const [unfinished, setUnfinished] = useState<ReadingRecord | null>(null)
   const [insights, setInsights] = useState<Insights | null>(null)
+  const [insightsScope, setInsightsScope] = useState<'month' | 'all'>('month')
   const [pending, setPending] = useState<PendingSummary[]>([])
   const [summaryBusy, setSummaryBusy] = useState<string | null>(null)
+  const [bookletYm, setBookletYm] = useState(() => todayLocal().slice(0, 7))
+  const [bookletBusy, setBookletBusy] = useState(false)
 
   const profileId = profile?.id ?? 'default'
   const today = todayLocal()
@@ -100,7 +103,6 @@ export function Home() {
 
   useEffect(() => {
     api.readings.unfinished().then(setUnfinished).catch(() => undefined)
-    api.insights.get({ today }).then(setInsights).catch(() => undefined)
     api.ai.status().then((s) => setModelReady(s.ready)).catch(() => undefined)
     void refreshPending()
     // Automatically show today's card if already persisted in SQLite or localStorage.
@@ -111,6 +113,11 @@ export function Home() {
       if (hasToday || localDrawn) void revealDaily(false).catch(() => undefined)
     }).catch(() => undefined)
   }, [today, drawnKey, revealDaily, refreshPending])
+
+  useEffect(() => {
+    const ym = insightsScope === 'month' && /^\d{4}-\d{2}$/.test(bookletYm) ? bookletYm : undefined
+    api.insights.get({ today, ym }).then(setInsights).catch(() => undefined)
+  }, [today, bookletYm, insightsScope])
 
   const draw = async () => {
     try {
@@ -287,28 +294,113 @@ export function Home() {
           <h2 className="h2 mb-3">Begin</h2>
           <div className="grid gap-2">
             {BEGIN_ITEMS.map((item) => (
-              <button key={item.spread} className="btn justify-between" onClick={() => go('new', { spread: item.spread! })}>
-                <span className="flex items-center gap-2"><span>{item.icon}</span><span>{item.label}</span></span>
-                <InfoTip text={item.tip} label={`About ${item.label}`} />
+              <button key={item.spread} className="btn justify-between gap-2 min-w-0" onClick={() => go('new', { spread: item.spread! })}>
+                <span className="flex items-center gap-2 min-w-0"><span className="shrink-0">{item.icon}</span><span className="truncate">{item.label}</span></span>
+                <InfoTip text={item.tip} label={`About ${item.label}`} align="right" />
               </button>
             ))}
             <button className="btn justify-start" onClick={() => go('new')}>All spreads…</button>
           </div>
         </section>
       </div>
-      {insights && insights.totalReadings > 0 && (
-        <section className="panel" aria-label="Insights">
-          <h2 className="h2 mb-2">Your reading patterns</h2>
-          <p className="muted text-sm mb-2">Just a look at what has shown up. These are descriptions, not predictions.</p>
-          <div className="flex gap-6 flex-wrap text-sm">
-            <div><strong>{insights.totalReadings}</strong> reading{insights.totalReadings === 1 ? '' : 's'}</div>
-            {settings.streak_enabled === 'true' && <div><strong>{insights.streak}</strong> day streak</div>}
-            <div>Major Arcana: <strong>{Math.round(insights.majorRatio * 100)}%</strong></div>
-            <div>Reversed: <strong>{Math.round(insights.reversedRatio * 100)}%</strong></div>
-            <div>Most frequent: {insights.topCards.slice(0, 3).map((t) => `${cardById.get(t.cardId)?.name} (${t.count})`).join(', ')}</div>
-          </div>
-        </section>
-      )}
+      {insights && (insights.allTimeReadings ?? insights.totalReadings) > 0 && (() => {
+        const suits: [string, string, string, string][] = [
+          ['wands', 'Wands', 'Fire', '#e89b6b'],
+          ['cups', 'Cups', 'Water', '#6bb8e8'],
+          ['swords', 'Swords', 'Air', '#b4a7f5'],
+          ['pentacles', 'Pentacles', 'Earth', '#8fe3b0']
+        ]
+        const suitTotal = Math.max(1, suits.reduce((acc, [k]) => acc + (insights.suitCounts[k] ?? 0), 0))
+        const monthLabel = /^\d{4}-\d{2}$/.test(bookletYm)
+          ? new Date(`${bookletYm}-01T12:00:00`).toLocaleString(undefined, { month: 'long', year: 'numeric' })
+          : bookletYm
+        const exportBooklet = async () => {
+          setBookletBusy(true)
+          try {
+            if (await api.export.booklet({ ym: bookletYm })) flash(`Exported monthly booklet (${bookletYm})`)
+          } catch (e) {
+            flash(errMsg(e))
+          } finally {
+            setBookletBusy(false)
+          }
+        }
+        return (
+          <section className="panel" aria-label="Insights">
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="h2">Your reading patterns</h2>
+                <div role="group" aria-label="Reading patterns timeframe" className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    className={`chip ${insightsScope === 'month' ? 'chip-on' : ''}`}
+                    aria-pressed={insightsScope === 'month'}
+                    onClick={() => setInsightsScope('month')}
+                  >
+                    This month
+                  </button>
+                  <button
+                    type="button"
+                    className={`chip ${insightsScope === 'all' ? 'chip-on' : ''}`}
+                    aria-pressed={insightsScope === 'all'}
+                    onClick={() => setInsightsScope('all')}
+                  >
+                    All time
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <input
+                  type="month"
+                  className="input !w-auto !py-1 text-xs"
+                  aria-label="Booklet month"
+                  value={bookletYm}
+                  onChange={(e) => setBookletYm(e.target.value)}
+                />
+                <button type="button" className="btn !py-1 text-xs" disabled={bookletBusy || !bookletYm} onClick={() => void exportBooklet()}>
+                  {bookletBusy ? 'Exporting…' : 'Export monthly PDF booklet'}
+                </button>
+              </div>
+            </div>
+            <p className="muted text-sm mb-3">
+              {insightsScope === 'month' ? monthLabel : 'All time'} · Just a look at what has shown up. These are descriptions, not predictions.
+            </p>
+            {insights.totalReadings === 0 ? (
+              <p className="muted text-sm">
+                No finished readings recorded in {monthLabel} yet.
+                {settings.streak_enabled === 'true' && insights.streak > 0 ? ` Current streak: ${insights.streak} day${insights.streak === 1 ? '' : 's'}.` : ''}
+                {' '}Pick another month or switch to <strong>All time</strong> ({insights.allTimeReadings ?? 0} total).
+              </p>
+            ) : (
+              <>
+                <div className="flex gap-6 flex-wrap text-sm mb-3">
+                  <div><strong>{insights.totalReadings}</strong> reading{insights.totalReadings === 1 ? '' : 's'}</div>
+                  {settings.streak_enabled === 'true' && <div><strong>{insights.streak}</strong> day streak</div>}
+                  <div>Major Arcana: <strong>{Math.round(insights.majorRatio * 100)}%</strong></div>
+                  <div>Reversed: <strong>{Math.round(insights.reversedRatio * 100)}%</strong></div>
+                  <div>Most frequent: {insights.topCards.slice(0, 3).map((t) => `${cardById.get(t.cardId)?.name ?? t.cardId} (${t.count})`).join(', ')}</div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {suits.map(([key, label, elem, color]) => {
+                    const count = insights.suitCounts[key] ?? 0
+                    const pct = Math.round((count / suitTotal) * 100)
+                    return (
+                      <div key={key} className="text-xs">
+                        <div className="flex justify-between mb-1">
+                          <span><strong>{label}</strong> <span className="muted">({elem})</span></span>
+                          <span className="muted tabular-nums">{count} ({pct}%)</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-[var(--bg)] overflow-hidden border border-[var(--line)]">
+                          <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: color }} />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+          </section>
+        )
+      })()}
     </div>
   )
 }

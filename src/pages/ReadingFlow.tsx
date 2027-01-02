@@ -31,6 +31,11 @@ export function ReadingFlow() {
   const fail = useCallback((e: unknown) => flash(errMsg(e)), [flash])
 
   useEffect(() => {
+    setAutoAi(false)
+    setHoveredIdx(null)
+    setHolding(false)
+    setShuffling(false)
+    interpreting.current = false
     ;(async () => {
       try {
         const id = params.id
@@ -126,6 +131,7 @@ export function ReadingFlow() {
     if (left <= 0) return
     const taken = new Set(reading.picks)
     const avail = Array.from({ length: reading.deckSize }, (_, i) => i).filter((i) => !taken.has(i))
+    if (avail.length === 0) return
     const arr = new Uint32Array(1)
     crypto.getRandomValues(arr)
     const chosen = avail[arr[0] % avail.length]
@@ -254,7 +260,7 @@ export function ReadingFlow() {
 
           {layout === 'fan' && (
             <div className="panel !p-3 mb-4 overflow-x-auto">
-              <ul className="flex items-end pb-4 pt-8 px-6 min-w-max">
+              <ul className="flex items-end pb-6 pt-10 px-6 min-w-max">
                 {Array.from({ length: reading.deckSize }, (_, i) => {
                   const order = reading.picks.indexOf(i)
                   const taken = order >= 0
@@ -286,7 +292,7 @@ export function ReadingFlow() {
 
           {layout === 'arch' && (
             <div className="panel !p-3 mb-4 overflow-x-auto">
-              <ul className="flex items-end justify-start pb-6 pt-12 px-10 min-w-max" style={{ height: 260 }}>
+              <ul className="flex items-end justify-start pb-16 pt-12 px-10 min-w-max" style={{ minHeight: 290 }}>
                 {Array.from({ length: reading.deckSize }, (_, i) => {
                   const order = reading.picks.indexOf(i)
                   const taken = order >= 0
@@ -351,7 +357,9 @@ export function ReadingFlow() {
             </div>
           )}
 
-          <SpreadBoard spread={spread} reading={reading} />
+          <div className="mt-6">
+            <SpreadBoard spread={spread} reading={reading} />
+          </div>
         </div>
       )}
 

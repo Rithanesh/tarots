@@ -7,6 +7,7 @@ import { buildShuffledDeck, rollReversed, secureShuffle, type DeckSlot, type Ran
 import { assertTransition } from '@shared/engine/state'
 import { templateReading } from '@shared/engine/reader'
 import { assessQuestion } from '@shared/engine/safety'
+import { buildMonthAheadSpread, isValidYm } from '@shared/monthSpread'
 import { InterpretationSchema, SpreadSchema, type InterpretationContent, type Spread } from '@shared/schemas'
 import type { DailyCard, Depth, FavoriteCard, Insights, JournalEntry, Mode, ReadingRecord, ReadingState, StoredInterpretation } from '@shared/types'
 
@@ -101,12 +102,17 @@ export class ProfileSession {
   }
 
   // ---------- readings ----------
-  createReading(input: { spreadId: string; question?: string; depth?: Depth }): CreateResult {
+  createReading(input: { spreadId: string; question?: string; depth?: Depth; month?: string }): CreateResult {
     this.guard()
     const question = (input.question ?? '').trim().slice(0, 500)
     const assessed = assessQuestion(question)
     if (assessed.kind === 'crisis') return { ok: false, crisis: true, message: assessed.message }
-    const spread = this.findSpread(input.spreadId)
+    let spread = this.findSpread(input.spreadId)
+    if (spread.id === 'month-ahead') {
+      const ym = input.month ?? localDate(Date.now()).slice(0, 7)
+      if (!isValidYm(ym)) throw new Error('Invalid month key')
+      spread = buildMonthAheadSpread(spread, ym)
+    }
     const settings = this.getSettings()
     const id = randomUUID()
     this.db.prepare(`INSERT INTO readings (id, mode, spread_id, spread_json, question, state, depth, deck_id, created_at)
@@ -203,11 +209,39 @@ export class ProfileSession {
       .run(readingId, i.source, i.modelId, i.depth, i.promptVersion, JSON.stringify(content), Date.now())
   }
 
+  /** Returns the latest stored interpretation per version bucket (original AI + each tr-<lang> translation; falls back to rules). */
+  listInterpretations(readingId: string): StoredInterpretation[] {
+    this.guard()
+    const r = this.row(readingId)
+    const rows = this.db.prepare('SELECT * FROM interpretations WHERE reading_id = ? AND depth = ? ORDER BY id DESC').all(readingId, r.depth) as InterpRow[]
+    const seen = new Set<string>()
+    const out: StoredInterpretation[] = []
+    for (const row of rows) {
+      const bucket = row.source === 'rules'
+        ? 'rules'
+        : row.prompt_version?.startsWith('tr-')
+          ? row.prompt_version
+          : 'ai-original'
+      if (seen.has(bucket)) continue
+      seen.add(bucket)
+      out.push(mapInterp(row))
+    }
+    const aiVersions = out.filter((x) => x.source === 'ai')
+    return aiVersions.length ? aiVersions : out
+  }
+
   save(readingId: string): ReadingRecord {
     this.guard()
     const r = this.row(readingId)
     if (r.state === 'interpreted') this.setState(r, 'saved')
     else if (r.state !== 'saved') throw new Error('Interpret the reading before saving')
+    return this.getReading(readingId)!
+  }
+
+  setReadingNotes(readingId: string, notes: string): ReadingRecord {
+    this.guard()
+    this.row(readingId)
+    this.db.prepare('UPDATE readings SET notes = ? WHERE id = ?').run(notes.slice(0, 10000), readingId)
     return this.getReading(readingId)!
   }
 
@@ -229,7 +263,7 @@ export class ProfileSession {
     return {
       id: r.id, mode: r.mode as Mode, spreadId: r.spread_id, question: r.question, state: r.state, depth: r.depth as Depth, deckId: r.deck_id,
       createdAt: r.created_at, pickCount: picks.length, revealedCount: r.revealed_count, cards,
-      interpretation: ir ? mapInterp(ir) : null, deckSize: deck.length, picks
+      interpretation: ir ? mapInterp(ir) : null, deckSize: deck.length, picks, notes: r.notes ?? ''
     }
   }
   getSpreadFor(readingId: string): Spread { return JSON.parse(this.row(readingId).spread_json) }
@@ -376,13 +410,20 @@ export class ProfileSession {
   }
 
   // ---------- insights ----------
-  getInsights(today: string): Insights {
+  getInsights(today: string, ym?: string): Insights {
     this.guard()
-    const total = this.readingCount()
-    const rows = this.db.prepare(`SELECT d.card_id, d.is_reversed FROM drawn_cards d JOIN readings r ON r.id = d.reading_id WHERE r.state IN ('interpreted','saved')`).all() as { card_id: string; is_reversed: number }[]
+    if (ym !== undefined && !/^\d{4}-\d{2}$/.test(ym)) throw new Error('Bad month key')
+    const readingRows = this.db.prepare("SELECT id, created_at FROM readings WHERE state IN ('interpreted','saved')").all() as { id: string; created_at: number }[]
+    const allTimeReadings = readingRows.length
+    const scopedIds = ym
+      ? new Set(readingRows.filter((r) => localDate(r.created_at).startsWith(`${ym}-`)).map((r) => r.id))
+      : null
+    const total = scopedIds ? scopedIds.size : allTimeReadings
+    const rows = this.db.prepare(`SELECT d.reading_id, d.card_id, d.is_reversed FROM drawn_cards d JOIN readings r ON r.id = d.reading_id WHERE r.state IN ('interpreted','saved')`).all() as { reading_id: string; card_id: string; is_reversed: number }[]
+    const scopedRows = scopedIds ? rows.filter((r) => scopedIds.has(r.reading_id)) : rows
     const counts = new Map<string, number>(), suits: Record<string, number> = {}
     let major = 0, rev = 0
-    for (const r of rows) {
+    for (const r of scopedRows) {
       counts.set(r.card_id, (counts.get(r.card_id) ?? 0) + 1)
       const c = this.content.cardById.get(r.card_id)
       if (c?.arcana === 'major') major++; else if (c?.suit) suits[c.suit] = (suits[c.suit] ?? 0) + 1
@@ -390,7 +431,7 @@ export class ProfileSession {
     }
     const days = new Set<string>([
       ...(this.db.prepare('SELECT date FROM daily_cards').all() as { date: string }[]).map((d) => d.date),
-      ...(this.db.prepare("SELECT created_at FROM readings WHERE state IN ('interpreted','saved')").all() as { created_at: number }[]).map((d) => localDate(d.created_at))
+      ...readingRows.map((d) => localDate(d.created_at))
     ])
     let streak = 0
     const cursor = new Date(today + 'T12:00:00')
@@ -398,8 +439,9 @@ export class ProfileSession {
     while (days.has(localDate(cursor.getTime()))) { streak++; cursor.setDate(cursor.getDate() - 1) }
     return {
       totalReadings: total,
+      allTimeReadings,
       topCards: [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([cardId, count]) => ({ cardId, count })),
-      suitCounts: suits, majorRatio: rows.length ? major / rows.length : 0, reversedRatio: rows.length ? rev / rows.length : 0, streak
+      suitCounts: suits, majorRatio: scopedRows.length ? major / scopedRows.length : 0, reversedRatio: scopedRows.length ? rev / scopedRows.length : 0, streak
     }
   }
 }
@@ -409,7 +451,7 @@ function localDate(ms: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-interface ReadingRow { id: string; mode: string; spread_id: string; spread_json: string; question: string; state: ReadingState; depth: string; deck_id: string; deck_order_json: string | null; picks_json: string; revealed_count: number; created_at: number }
+interface ReadingRow { id: string; mode: string; spread_id: string; spread_json: string; question: string; state: ReadingState; depth: string; deck_id: string; deck_order_json: string | null; picks_json: string; revealed_count: number; created_at: number; notes?: string }
 interface InterpRow { id: number; reading_id: string; source: 'rules' | 'ai'; model_id: string | null; depth: string; prompt_version: string | null; content_json: string; created_at: number }
 interface JournalRow { id: number; title: string; body: string; tags: string; reading_id: string | null; created_at: number; updated_at: number }
 function mapInterp(r: InterpRow): StoredInterpretation {

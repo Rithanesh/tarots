@@ -20,7 +20,20 @@ export interface PdfMeta {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-export function readingToMarkdown(r: ReadingRecord, spread: Spread, cards: Map<string, Card>, c: InterpretationContent, badge: 'Rules' | 'AI'): string {
+export interface ReadingExportExtras {
+  notes?: string
+  journalEntries?: { title: string; body: string }[]
+  followUps?: { role: 'user' | 'assistant'; content: string; createdAt?: number }[]
+}
+
+export function readingToMarkdown(
+  r: ReadingRecord,
+  spread: Spread,
+  cards: Map<string, Card>,
+  c: InterpretationContent,
+  badge: 'Rules' | 'AI',
+  extras: ReadingExportExtras = {}
+): string {
   const out: string[] = [`# ${spread.name}`, '', `*${new Date(r.createdAt).toLocaleString()} · ${r.depth} depth · ${badge} reading*`, '']
   if (r.question) out.push(`**Question:** ${r.question}`, '')
   out.push('## Cards', '')
@@ -38,6 +51,27 @@ export function readingToMarkdown(r: ReadingRecord, spread: Spread, cards: Map<s
   const section = (title: string, items: string[]) => { if (items.length) out.push(`## ${title}`, '', ...items.map((i) => `- ${i}`), '') }
   section('How the cards relate', c.relationships); section('Opportunities', c.opportunities); section('Challenges', c.challenges)
   section('Suggested actions', c.actions); section('Reflection questions', c.reflectionQuestions)
+  const noteText = (extras.notes ?? r.notes ?? '').trim()
+  const linked = (extras.journalEntries ?? []).filter((e) => e.body.trim() || e.title.trim())
+  if (noteText || linked.length) {
+    out.push('## Your comments & notes', '')
+    if (noteText) {
+      for (const para of noteText.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean)) out.push(para, '')
+    }
+    for (const j of linked) {
+      if (j.title.trim()) out.push(`### ${j.title.trim()}`, '')
+      if (j.body.trim()) out.push(j.body.trim(), '')
+    }
+  }
+  const followUps = extras.followUps ?? []
+  if (followUps.length) {
+    out.push('## Follow-up questions & answers', '')
+    for (const m of followUps) {
+      const speaker = m.role === 'user' ? 'You' : 'Reader'
+      const when = m.createdAt ? ` *(${new Date(m.createdAt).toLocaleString()})*` : ''
+      out.push(`**${speaker}:**${when} ${m.content.trim()}`, '')
+    }
+  }
   out.push('---', '*For reflection and entertainment. Not medical, legal, financial or mental-health advice.*')
   return out.join('\n')
 }
@@ -136,7 +170,7 @@ export function readingToHtml(md: string, meta: PdfMeta = {}): string {
     padding: 0;
     background: ${t.bg};
     color: ${t.ink};
-    font: 13px/1.55 Georgia, "Times New Roman", serif;
+    font: 13px/1.55 Georgia, "Times New Roman", "Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", "Latha", serif;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

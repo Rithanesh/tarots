@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Depth, Spread } from '@shared/types'
-import { api, errMsg } from '@/lib/api'
+import { getMonthWeeks, monthLabelOf } from '@shared/monthSpread'
+import { api, errMsg, todayLocal } from '@/lib/api'
 import { useApp } from '@/stores/app'
 import { InfoTip, PageHeader } from '@/components/ui'
 import { depthLabel } from '@/lib/strings'
@@ -29,8 +30,12 @@ export function NewReading() {
   const [sel, setSel] = useState<Spread | null>(null)
   const [cat, setCat] = useState<string>('All')
   const [question, setQuestion] = useState('')
+  const [targetMonth, setTargetMonth] = useState(() => todayLocal().slice(0, 7))
   const [depth, setDepth] = useState<Depth>((settings.default_depth as Depth) || 'standard')
   const [care, setCare] = useState<string | null>(null)
+  const monthWeeks = useMemo(() => {
+    try { return getMonthWeeks(targetMonth) } catch { return [] }
+  }, [targetMonth])
 
   useEffect(() => {
     api.catalog.spreads().then((s) => {
@@ -52,7 +57,12 @@ export function NewReading() {
   const start = async () => {
     if (!sel) return
     try {
-      const r = await api.readings.create({ spreadId: sel.id, question, depth })
+      const r = await api.readings.create({
+        spreadId: sel.id,
+        question,
+        depth,
+        month: sel.id === 'month-ahead' ? targetMonth : undefined
+      })
       if (!r.ok) { setCare(r.message); return }
       go('reading', { id: r.reading.id })
     } catch (e) { flash(errMsg(e)) }
@@ -91,7 +101,7 @@ export function NewReading() {
               <div className="font-semibold flex items-center gap-1.5 flex-wrap mb-1">
                 <span>{s.name}</span>
                 <InfoTip text={spreadPurposeOf(s)} label={`About ${s.name}`} />
-                <span className="chip">{s.cardCount} card{s.cardCount > 1 ? 's' : ''}</span>
+                <span className="chip">{s.id === 'month-ahead' && monthWeeks.length ? `${monthWeeks.length + 1} cards (${monthWeeks.length} wks)` : `${s.cardCount} card${s.cardCount > 1 ? 's' : ''}`}</span>
                 <span className="chip">{spreadCategoryOf(s)}</span>
               </div>
               <div className="muted text-sm">{s.description}</div>
@@ -117,6 +127,26 @@ export function NewReading() {
               {sel.suggestedQuestions.map((q) => (
                 <button key={q} type="button" className="chip" onClick={() => setQuestion(q)}>{q}</button>
               ))}
+            </div>
+          )}
+          {sel.id === 'month-ahead' && (
+            <div className="panel mb-4 flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <div className="font-semibold text-sm">Month to read</div>
+                {monthWeeks.length > 0 && (
+                  <p className="muted text-xs mt-0.5">
+                    {monthLabelOf(targetMonth)} has <strong>{monthWeeks.length} calendar weeks</strong> (Mon–Sun) → <strong>{monthWeeks.length + 1} cards</strong>:{' '}
+                    {monthWeeks.map((w) => w.rangeLabel).join(' · ')}
+                  </p>
+                )}
+              </div>
+              <input
+                type="month"
+                className="input !w-auto text-sm py-1"
+                aria-label="Month for reading"
+                value={targetMonth}
+                onChange={(e) => setTargetMonth(e.target.value)}
+              />
             </div>
           )}
           {care && <div role="alert" className="panel mb-4 border-[var(--accent)]"><p>{care}</p></div>}

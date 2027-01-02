@@ -12,36 +12,59 @@ export function SpreadBoard({ spread, reading, onSlot, picked }: { spread: Sprea
   const [inspect, setInspect] = useState<{ card: Card; reversed: boolean; position: string } | null>(null)
   const reduce = systemReduce || document.documentElement.dataset.motion === 'reduce'
 
-  // Adaptive board geometry so 3-row crosses, 6-card Tantric Union, 10-card Celtic Cross, and 12-card Year Ahead never overlap.
+  // Slight horizontal rebalance for Celtic Cross so Crossing & Near Future labels never collide on standard desktop widths.
+  const celticX = (x: number) =>
+    x === 14 ? 11
+    : x === 34 ? 30
+    : x === 50 ? 46
+    : x === 64 ? 63
+    : x === 86 ? 88
+    : x
+
+  const xs = spread.positions.map((p) => (spread.id === 'celtic-cross' ? celticX(p.x) : p.x))
   const ys = spread.positions.map((p) => p.y)
   const minY = Math.min(...ys)
   const maxY = Math.max(...ys)
   const singleRow = maxY - minY <= 25
+  const distinctRows = new Set(ys.map((y) => Math.round(y / 14))).size
   const isDense = spread.cardCount >= 10
-  const hasThreeRows = !singleRow && spread.positions.some((p) => Math.abs(p.y - minY) > 15 && Math.abs(p.y - maxY) > 15)
+  const hasThreeRows = !singleRow && distinctRows >= 3
 
   const size =
-    spread.cardCount === 1 ? 142
-    : isDense ? 70
-    : spread.cardCount >= 6 ? 80
-    : hasThreeRows ? 88
-    : 100
+    spread.cardCount === 1 ? 140
+    : isDense ? 68
+    : spread.cardCount >= 6 ? 78
+    : hasThreeRows ? 84
+    : 96
 
-  const height =
-    spread.cardCount === 1 ? 300
-    : singleRow ? 310
-    : spread.id === 'celtic-cross' ? 760
-    : isDense ? 660
-    : hasThreeRows ? 640
-    : 490
+  const hasLongLabels = spread.positions.some((p) => p.label.length > 16)
+  const slotWidth = isDense ? size + 30 : hasLongLabels ? size + 64 : size + 44
+  // Worst-case rendered height: card (1.6 * size) + position pill (1–2 lines) + up to 2 lines of card name + optional Reversed badge.
+  const slotHeight = Math.ceil(size * 1.6) + (isDense ? 86 : hasLongLabels ? 114 : 96)
+  const halfSlot = Math.ceil(slotHeight / 2)
+  const padY = 10
+  const rowGap = isDense ? 12 : 16
+  const maxWidth = isDense ? 920 : 840
 
-  const maxWidth = isDense ? 920 : 820
-
-  const mapY = (y: number) => {
-    if (spread.cardCount === 1 || singleRow) return y
-    if (spread.id === 'celtic-cross') return y
+  let height = slotHeight + padY * 2
+  let mapYPx = (_y: number) => Math.round(height / 2)
+  if (!singleRow) {
     const span = Math.max(1, maxY - minY)
-    return 15 + ((y - minY) / span) * 70
+    const xThreshold = isDense ? 14 : 20
+    let minPairScale = 0
+    for (let i = 0; i < spread.positions.length; i++) {
+      for (let j = i + 1; j < spread.positions.length; j++) {
+        const dx = Math.abs(xs[i] - xs[j])
+        const dy = Math.abs(ys[i] - ys[j])
+        if (dx < xThreshold && dy > 0.5) {
+          minPairScale = Math.max(minPairScale, span / dy)
+        }
+      }
+    }
+    const minSpanPx = hasThreeRows ? (slotHeight + rowGap) * 1.55 : slotHeight + rowGap
+    const innerSpan = Math.ceil(Math.max(minSpanPx, (slotHeight + rowGap) * Math.max(1, minPairScale)))
+    height = innerSpan + slotHeight + padY * 2
+    mapYPx = (y: number) => Math.round(padY + halfSlot + ((y - minY) / span) * innerSpan)
   }
 
   const nextToReveal = reading.revealedCount
@@ -49,7 +72,7 @@ export function SpreadBoard({ spread, reading, onSlot, picked }: { spread: Sprea
   return (
     <>
       <div
-        className="relative w-full mx-auto my-2"
+        className="relative w-full mx-auto"
         style={{ height, maxWidth }}
         role="group"
         aria-label={`${spread.name} layout`}
@@ -61,12 +84,12 @@ export function SpreadBoard({ spread, reading, onSlot, picked }: { spread: Sprea
           const canReveal = !!onSlot && isPicked && !drawn && i === nextToReveal
           const canInspect = !!drawn && !!card
           const clickable = canReveal || canInspect
-          const y = mapY(pos.y)
+          const topPx = mapYPx(pos.y)
           return (
             <div
               key={i}
               className="absolute flex flex-col items-center text-center"
-              style={{ left: `${pos.x}%`, top: `${y}%`, transform: 'translate(-50%,-50%)', width: size + 44 }}
+              style={{ left: `${xs[i]}%`, top: `${topPx}px`, transform: 'translate(-50%,-50%)', width: slotWidth }}
             >
               <motion.button
                 type="button"

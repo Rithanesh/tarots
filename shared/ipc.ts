@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Card, DailyCard, DeckInfo, FavoriteCard, HardwareInfo, Insights, JournalEntry, ModelInfo, ModelSettings, ProfileSummary, ReadingRecord, Spread } from './types'
+import type { Card, DailyCard, DeckInfo, FavoriteCard, HardwareInfo, Insights, JournalEntry, ModelInfo, ModelSettings, ProfileSummary, ReadingRecord, Spread, StoredInterpretation } from './types'
 import { DepthSchema } from './schemas'
 import { CLOUD_PROVIDER_IDS, type CloudProviderId } from './cloudProviders'
 import { AI_LANGUAGE_IDS } from './languages'
@@ -22,10 +22,12 @@ export const IPC = {
   'catalog:decks': z.undefined(),
   'settings:get': z.undefined(),
   'settings:set': z.object({ key: z.enum(['deck_id', 'reversal_probability', 'default_depth', 'theme', 'reduced_motion', 'streak_enabled', 'ai_enabled', 'ai_style', 'ai_language', 'auto_fetch_images', 'adult_enabled', 'pdf_template', 'pdf_thumbnails']), value: z.string().max(40) }),
-  'readings:create': z.object({ spreadId: z.string(), question: z.string().max(500).optional(), depth: DepthSchema.optional() }),
+  'readings:create': z.object({ spreadId: z.string(), question: z.string().max(500).optional(), depth: DepthSchema.optional(), month: z.string().regex(/^\d{4}-\d{2}$/).optional() }),
   'readings:get': id, 'readings:spread': id, 'readings:shuffle': id, 'readings:reveal': id, 'readings:revealAll': id, 'readings:save': id, 'readings:remove': id,
+  'readings:setNotes': z.object({ id: z.string().min(1).max(64), notes: z.string().max(10000) }),
   'readings:pick': z.object({ id: z.string(), index: z.number().int().min(0).max(200) }),
   'readings:interpret': z.object({ id: z.string(), depth: DepthSchema.optional() }),
+  'readings:interpretations': id,
   'readings:list': z.undefined(), 'readings:unfinished': z.undefined(),
   'daily:get': z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
   'daily:list': z.undefined(),
@@ -43,8 +45,11 @@ export const IPC = {
   'journal:remove': z.object({ id: z.number().int() }),
   'spreads:createCustom': z.object({ name: z.string(), description: z.string().max(300).optional(), positions: z.array(z.object({ label: z.string(), description: z.string().max(200).optional() })).min(1).max(12) }),
   'spreads:removeCustom': id,
-  'insights:get': z.object({ today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
-  'export:markdown': id, 'export:pdf': id, 'export:backup': z.undefined(), 'export:restore': z.undefined(),
+  'insights:get': z.object({ today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), ym: z.string().regex(/^\d{4}-\d{2}$/).optional() }),
+  'export:markdown': z.object({ id: z.string().min(1).max(64), interpId: z.number().int().optional() }),
+  'export:pdf': z.object({ id: z.string().min(1).max(64), interpId: z.number().int().optional() }),
+  'export:booklet': z.object({ ym: z.string().regex(/^\d{4}-\d{2}$/) }),
+  'export:backup': z.undefined(), 'export:restore': z.undefined(),
   'ai:status': z.undefined(), 'ai:models': z.undefined(), 'ai:hardware': z.undefined(),
   'ai:getSettings': z.undefined(),
   'ai:setSettings': z.object({ threads: z.number().optional(), contextLength: z.number().optional(), temperature: z.number().optional(), maxTokens: z.number().optional(), idleUnloadMinutes: z.number().optional() }),
@@ -111,7 +116,8 @@ export const IPC = {
   'decks:fetchCard': z.object({ deckId: z.string().max(80), cardId: z.string().max(60) }),
   'decks:cancelFetch': z.undefined(),
   'decks:buildPool': z.object({ preset: z.enum(['kamasutra', 'shunga', 'erotic-art']) }),
-  'about:credits': z.undefined()
+  'about:credits': z.undefined(),
+  'about:checkUpdate': z.undefined()
 } as const
 export type Channel = keyof typeof IPC
 export type In<C extends Channel> = z.infer<(typeof IPC)[C]>
@@ -125,6 +131,7 @@ export interface AiConnectionConfig { provider: 'auto' | 'ollama' | 'openai' | '
 export interface DeckCardStatus { cardId: string; name: string; hasImage: boolean; customized: boolean; source: string }
 export interface FetchSummary { deckId: string; added: string[]; failed: { cardId: string; reason: string }[]; rejected: number }
 export interface ChatMessage { role: 'user' | 'assistant'; content: string; createdAt: number }
+export type UpdateCheckResult = { ok: true; currentVersion: string; latestTag: string; url: string; hasUpdate: boolean; prerelease: boolean } | { ok: false; currentVersion: string; error: string }
 export type ReadingListItem = ReadingRecord & { spreadName: string }
 
 export interface Api {
@@ -140,7 +147,7 @@ export interface Api {
     create(i: In<'readings:create'>): Promise<CreateReadingResult>; get(i: In<'readings:get'>): Promise<ReadingRecord | null>; spread(i: In<'readings:spread'>): Promise<Spread>
     shuffle(i: In<'readings:shuffle'>): Promise<ReadingRecord>; pick(i: In<'readings:pick'>): Promise<ReadingRecord>
     reveal(i: In<'readings:reveal'>): Promise<ReadingRecord>; revealAll(i: In<'readings:revealAll'>): Promise<ReadingRecord>
-    interpret(i: In<'readings:interpret'>): Promise<ReadingRecord>; save(i: In<'readings:save'>): Promise<ReadingRecord>; remove(i: In<'readings:remove'>): Promise<void>
+    interpret(i: In<'readings:interpret'>): Promise<ReadingRecord>; interpretations(i: In<'readings:interpretations'>): Promise<StoredInterpretation[]>; save(i: In<'readings:save'>): Promise<ReadingRecord>; setNotes(i: In<'readings:setNotes'>): Promise<ReadingRecord>; remove(i: In<'readings:remove'>): Promise<void>
     list(): Promise<ReadingListItem[]>; unfinished(): Promise<ReadingRecord | null>
   }
   daily: {
@@ -156,7 +163,7 @@ export interface Api {
   journal: { list(i: In<'journal:list'>): Promise<JournalEntry[]>; create(i: In<'journal:create'>): Promise<JournalEntry>; update(i: In<'journal:update'>): Promise<JournalEntry>; remove(i: In<'journal:remove'>): Promise<void> }
   spreads: { createCustom(i: In<'spreads:createCustom'>): Promise<Spread>; removeCustom(i: In<'spreads:removeCustom'>): Promise<void> }
   insights: { get(i: In<'insights:get'>): Promise<Insights> }
-  export: { markdown(i: In<'export:markdown'>): Promise<boolean>; pdf(i: In<'export:pdf'>): Promise<boolean>; backup(): Promise<boolean>; restore(): Promise<ProfileSummary | null> }
+  export: { markdown(i: In<'export:markdown'>): Promise<boolean>; pdf(i: In<'export:pdf'>): Promise<boolean>; booklet(i: In<'export:booklet'>): Promise<boolean>; backup(): Promise<boolean>; restore(): Promise<ProfileSummary | null> }
   ai: {
     status(): Promise<AiStatus>; models(): Promise<ModelInfo[]>; hardware(): Promise<HardwareInfo>; getSettings(): Promise<ModelSettings>
     setSettings(i: In<'ai:setSettings'>): Promise<ModelSettings>; download(i: In<'ai:download'>): Promise<string>; cancelDownload(i: In<'ai:cancelDownload'>): Promise<void>
@@ -176,9 +183,9 @@ export interface Api {
     fetchMissing(i: In<'decks:fetchMissing'>): Promise<FetchSummary>; fetchCard(i: In<'decks:fetchCard'>): Promise<{ deckId: string }>; cancelFetch(): Promise<void>
     buildPool(i: In<'decks:buildPool'>): Promise<FetchSummary & { name: string }>
   }
-  about: { credits(): Promise<{ art: string; data: string; disclaimer: string }> }
+  about: { credits(): Promise<{ art: string; data: string; disclaimer: string }>; checkUpdate(): Promise<UpdateCheckResult> }
 }
 
-export const EVENTS = ['ai:token', 'ai:done', 'model:progress', 'decks:progress', 'nav'] as const
+export const EVENTS = ['ai:token', 'ai:status', 'ai:done', 'model:progress', 'decks:progress', 'nav'] as const
 export type EventName = (typeof EVENTS)[number]
 export interface TarotBridge extends Api { on(event: EventName, cb: (payload: any) => void): () => void }

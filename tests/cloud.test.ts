@@ -161,4 +161,36 @@ describe('AiConnection cloud profiles & routing', () => {
     expect(await r.generate({ id: '1', prompt: '', system: '', temperature: 0, maxTokens: 10 }, () => {})).toBe('cloud(cloud:p1:gpt-4o-mini)')
     expect(createCloudTransport('custom', 'https://ok.example.test/v1', 'sk-fake-key-1234', fetchImpl)).toBeTruthy()
   })
+
+  it('encrypts API keys at rest via OS keychain cipher and drops undecryptable ciphertext safely', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { createElectronCipher } = await import('../electron/services/ai/secretStore')
+    const fakeStorage = {
+      isEncryptionAvailable: () => true,
+      encryptString: (s: string) => Buffer.from(`ENC:${s}`),
+      decryptString: (b: Buffer) => {
+        const str = b.toString('utf8')
+        if (!str.startsWith('ENC:')) throw new Error('bad key')
+        return str.slice(4)
+      }
+    }
+    const file = join(tmpDir(), 'enc-conn.json')
+    const down = (async () => { throw new TypeError('offline') }) as unknown as typeof fetch
+    const c = new AiConnection(file, noGguf, down, undefined, createElectronCipher(fakeStorage))
+    c.saveCloudProfile({
+      label: 'Encrypted OpenAI',
+      provider: 'openai',
+      baseUrl: 'https://api.openai.com/v1',
+      model: 'gpt-4o-mini',
+      apiKey: 'sk-fake-secret-cipher-123'
+    })
+    const disk = readFileSync(file, 'utf8')
+    expect(disk).toContain('enc:v1:')
+    expect(disk).not.toContain('sk-fake-secret-cipher-123')
+    expect(c.get().cloudProfiles[0].apiKey).toBe('sk-fake-secret-cipher-123')
+
+    // When encryption is unavailable on another machine, ciphertext is never leaked as a bearer token.
+    const locked = new AiConnection(file, noGguf, down, undefined, createElectronCipher({ ...fakeStorage, isEncryptionAvailable: () => false }))
+    expect(locked.get().cloudProfiles).toHaveLength(0)
+  })
 })

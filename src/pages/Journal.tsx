@@ -6,12 +6,18 @@ import { Field, Markdown, Modal, PageHeader } from '@/components/ui'
 
 export function Journal() {
   const { flash, params } = useApp()
-  const [entries, setEntries] = useState<JournalEntry[]>([]); const [query, setQuery] = useState(''); const [tag, setTag] = useState('')
+  const [entries, setEntries] = useState<JournalEntry[]>([]); const [allTags, setAllTags] = useState<string[]>([]); const [query, setQuery] = useState(''); const [tag, setTag] = useState('')
   const [edit, setEdit] = useState<JournalEntry | 'new' | null>(null); const [confirm, setConfirm] = useState<JournalEntry | null>(null)
-  const load = () => api.journal.list({ query: query || undefined, tag: tag || undefined }).then(setEntries).catch((e) => flash(errMsg(e)))
-  useEffect(() => { const t = setTimeout(load, 150); return () => clearTimeout(t) }, [query, tag])
+  const load = async () => {
+    try {
+      const list = await api.journal.list({ query: query || undefined, tag: tag || undefined })
+      setEntries(list)
+      if (!query && !tag) setAllTags([...new Set(list.flatMap((e) => e.tags))].sort())
+      else setAllTags((prev) => [...new Set([...prev, ...list.flatMap((e) => e.tags)])].sort())
+    } catch (e) { flash(errMsg(e)) }
+  }
+  useEffect(() => { const t = setTimeout(() => { void load() }, 150); return () => clearTimeout(t) }, [query, tag]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (params.open) api.journal.list({}).then((l) => { const e = l.find((x) => x.id === Number(params.open)); if (e) setEdit(e) }).catch(() => undefined) }, [params.open])
-  const allTags = [...new Set(entries.flatMap((e) => e.tags))].sort()
   return (
     <div className="max-w-4xl">
       <PageHeader title="Journal"><button className="btn btn-primary" onClick={() => setEdit('new')}>＋ New entry</button></PageHeader>
@@ -21,7 +27,7 @@ export function Journal() {
         <ul className="space-y-2">{entries.map((e) => (
           <li key={e.id} className="panel"><div className="flex justify-between gap-2"><button className="text-left flex-1" onClick={() => setEdit(e)}>
             <div className="font-semibold">{e.title || 'Untitled'}</div><div className="muted text-sm">{new Date(e.updatedAt).toLocaleString()}{e.readingId && ' · linked to a reading'}</div>
-            <div className="text-sm line-clamp-2 mt-1">{e.body.replace(/[#*_>-]/g, '').slice(0, 200)}</div>
+            <div className="text-sm line-clamp-2 mt-1">{e.body.replace(/(^|\n)\s*(?:[#>-]+|\d+\.)\s*/g, '$1').replace(/[*_`]/g, '').slice(0, 200)}</div>
             <div className="flex gap-1 mt-1">{e.tags.map((t) => <span key={t} className="chip">#{t}</span>)}</div></button>
             <button className="btn btn-danger !py-1 self-start" onClick={() => setConfirm(e)} aria-label={`Delete entry ${e.title || 'Untitled'}`}>Delete</button></div></li>))}</ul>}
       {edit && <Editor entry={edit === 'new' ? null : edit} onClose={() => { setEdit(null); void load() }} />}

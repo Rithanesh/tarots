@@ -34,6 +34,8 @@ export function Settings() {
   const [tab, setTab] = useState<SettingsTab>('general')
   const [query, setQuery] = useState('')
   const [about, setAbout] = useState<{ art: string; data: string; disclaimer: string } | null>(null)
+  const [updateMsg, setUpdateMsg] = useState<{ text: string; url?: string } | null>(null)
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [editing, setEditing] = useState(false)
   useEffect(() => { void refreshDecks() }, [refreshDecks])
 
@@ -160,7 +162,7 @@ export function Settings() {
               <p className="muted text-sm mb-3">New readings use this deck. Past readings keep the deck they were drawn with. All decks share the same canonical card IDs and descriptions.</p>
               <ul className="grid gap-3 md:grid-cols-2">{decks.map((d) => (
                 <li key={d.id} className={`panel ${settings.deck_id === d.id ? 'ring-2 ring-[var(--gold)]' : ''}`}><div className="flex gap-3"><CardImage cardId="back" deckId={d.id} size={56} label="" />
-                  <div className="flex-1"><div className="font-semibold">{d.name}{d.userDeck && <span className="chip ml-2">yours</span>}{d.adult && <span className="chip ml-2">18+</span>}</div><div className="muted text-xs">{d.license}</div><div className="muted text-xs">{d.coveredCards}/78 cards{d.partial ? ' (missing cards use Arcana Original)' : ''}</div>
+                  <div className="flex-1 min-w-0"><div className="font-semibold flex items-center gap-1.5 flex-wrap"><span>{d.name}</span>{d.userDeck && <span className="chip">yours</span>}{d.adult && <span className="chip">18+</span>}</div><div className="muted text-xs">{d.license}</div><div className="muted text-xs">{d.coveredCards}/78 cards{d.partial ? ' (missing cards use Arcana Original)' : ''}</div>
                     <button className="btn !py-0.5 mt-2" disabled={settings.deck_id === d.id || !d.available} onClick={() => setSetting('deck_id', d.id)}>{settings.deck_id === d.id ? 'Default' : 'Make default'}</button></div></div></li>))}</ul>
               <label className="flex gap-2 items-start mt-3 text-sm"><input type="checkbox" checked={settings.auto_fetch_images === 'true'} onChange={(e) => setSetting('auto_fetch_images', String(e.target.checked))} /><span>Automatically search the web for missing card images. Only contacts Wikimedia Commons, only when images are missing, and keeps public-domain or Creative Commons files. Off by default.</span></label>
             </Sec>
@@ -182,10 +184,38 @@ export function Settings() {
         </Sec>
       )}
 
-      {showTab('about') && matches('about credits licenses version privacy') && (
-        <Sec title="About"><p className="mb-2">{S.appName} v0.1.0 is a personal hobby project. {S.disclaimer}</p>
-          <p className="muted text-sm mb-3">Privacy: no accounts, no analytics, no cloud. The only network activity is a model download you start yourself.</p>
-          <button className="btn" onClick={async () => { try { setAbout(await api.about.credits()) } catch (e) { flash(errMsg(e)) } }}>Credits and licenses</button></Sec>
+      {showTab('about') && matches('about credits licenses version privacy update') && (
+        <Sec title="About"><p className="mb-2">{S.appName} is a personal hobby project. {S.disclaimer}</p>
+          <p className="muted text-sm mb-3">Privacy: no accounts, no analytics, no automatic cloud pings. Network requests happen only when you start a download, enable an AI server/API key, or click Check for updates.</p>
+          <div className="flex gap-2 flex-wrap">
+            <button className="btn" onClick={async () => { try { setAbout(await api.about.credits()) } catch (e) { flash(errMsg(e)) } }}>Credits and licenses</button>
+            <button
+              className="btn"
+              disabled={checkingUpdate}
+              onClick={async () => {
+                setCheckingUpdate(true)
+                try {
+                  const res = await api.about.checkUpdate()
+                  if (!res.ok) setUpdateMsg({ text: `Update check unavailable (${res.error}). Current: v${res.currentVersion}` })
+                  else if (res.hasUpdate) setUpdateMsg({ text: `New ${res.prerelease ? 'pre-release ' : ''}available: ${res.latestTag} (you have v${res.currentVersion}).`, url: res.url })
+                  else setUpdateMsg({ text: `You’re up to date (v${res.currentVersion}; latest: ${res.latestTag}).` })
+                } catch (e) {
+                  setUpdateMsg({ text: errMsg(e) })
+                } finally {
+                  setCheckingUpdate(false)
+                }
+              }}
+            >
+              {checkingUpdate ? 'Checking…' : 'Check for updates'}
+            </button>
+          </div>
+          {updateMsg && (
+            <p role="status" className="muted text-sm mt-3">
+              {updateMsg.text}
+              {updateMsg.url && <span className="block mt-1 break-all text-xs">Release page: <code>{updateMsg.url}</code></span>}
+            </p>
+          )}
+        </Sec>
       )}
 
       {about && <Modal title="Credits" onClose={() => setAbout(null)}><Markdown text={about.art || 'No art credits file found.'} /><Markdown text={about.data} /><p className="muted text-sm">{about.disclaimer}</p></Modal>}
@@ -232,6 +262,11 @@ function AiSettings() {
           ))}
         </select>
       </Field>
+      {ms && ms.contextLength < 8192 && (settings.default_depth === 'deep' || settings.ai_language === 'ta') && (
+        <div role="note" className="rounded-xl border border-[var(--gold)]/60 bg-[var(--bg)]/50 px-3 py-2 text-xs mb-3 leading-snug">
+          <strong className="text-[var(--gold)]">Heads up:</strong> Context length is currently <strong>{ms.contextLength}</strong>. For <strong>Deep</strong> or <strong>Tamil</strong> readings, consider raising Context length to at least <strong>8192</strong> under <em>Advanced</em> below (and in Bionic Studio / LM Studio if using a local server) so readings don’t get cut off.
+        </div>
+      )}
       <Field label="AI reading voice / style" hint="Guides how your connected model phrases readings.">
         <select className="input" value={settings.ai_style || 'warm'} onChange={(e) => setSetting('ai_style', e.target.value)}>
           <option value="warm">Warm &amp; gentle — reassuring, compassionate voice</option>

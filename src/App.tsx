@@ -53,7 +53,7 @@ export function App() {
             <li key={n.page}><button className={`w-full text-left px-3 py-2 rounded-xl hover:bg-[var(--panel)] ${page === n.page || (n.page === 'new' && page === 'reading') ? 'bg-[var(--panel2)]' : ''}`} aria-current={page === n.page ? 'page' : undefined} onClick={() => go(n.page)}><span aria-hidden className="inline-block w-6">{n.icon}</span>{n.label}</button></li>
           ))}
         </ul>
-        <button className="btn no-drag justify-start" onClick={() => leaveProfile()} title="Switch profile"><span aria-hidden>{profile.avatar}</span> {profile.name}</button>
+        <button className="btn no-drag justify-start min-w-0" onClick={() => leaveProfile()} title="Switch profile"><span aria-hidden className="shrink-0">{profile.avatar}</span><span className="truncate">{profile.name}</span></button>
       </nav>
       <main className="flex-1 overflow-auto p-6 pt-10">
         {(missing && !dismissed || fetching) && (

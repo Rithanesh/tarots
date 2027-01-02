@@ -25,7 +25,7 @@ export interface Deps {
   ai: AiReader
   aiConn: AiConnection
   fetcher: ImageFetcher
-  emit: (event: 'ai:token' | 'ai:done' | 'model:progress' | 'decks:progress', payload: unknown) => void
+  emit: (event: 'ai:token' | 'ai:status' | 'ai:done' | 'model:progress' | 'decks:progress', payload: unknown) => void
   /** Native dialogs and PDF rendering live in main.ts; the renderer never supplies file paths. */
   ui: {
     saveFile(defaultName: string, filters: { name: string; extensions: string[] }[]): Promise<string | null>
@@ -99,7 +99,9 @@ export function createHandlers(d: Deps): HandlerMap {
     'readings:reveal': ({ id }) => S().reveal(id),
     'readings:revealAll': ({ id }) => S().revealAll(id),
     'readings:interpret': ({ id, depth }) => S().interpret(id, depth),
+    'readings:interpretations': ({ id }) => S().listInterpretations(id),
     'readings:save': ({ id }) => S().save(id),
+    'readings:setNotes': ({ id, notes }) => S().setReadingNotes(id, notes),
     'readings:remove': ({ id }) => S().deleteReading(id),
     'readings:list': () => S().listReadings(),
     'readings:unfinished': () => S().findUnfinished(),
@@ -120,20 +122,32 @@ export function createHandlers(d: Deps): HandlerMap {
     'journal:remove': ({ id }) => S().deleteJournal(id),
     'spreads:createCustom': (i) => S().createCustomSpread(i),
     'spreads:removeCustom': ({ id }) => S().deleteCustomSpread(id),
-    'insights:get': ({ today }) => S().getInsights(today),
+    'insights:get': ({ today, ym }) => S().getInsights(today, ym),
 
-    'export:markdown': async ({ id }) => {
+    'export:markdown': async ({ id, interpId }) => {
       const s = S(); const r = s.getReading(id); if (!r?.interpretation) throw new Error('Nothing to export yet')
-      const md = readingToMarkdown(r, s.getSpreadFor(id), d.pm.content.cardById, r.interpretation.content, r.interpretation.source === 'ai' ? 'AI' : 'Rules')
+      const chosen = (interpId !== undefined ? s.listInterpretations(id).find((x) => x.id === interpId) : undefined) ?? r.interpretation
+      const extras = {
+        notes: r.notes,
+        followUps: s.listMessages(id, 200),
+        journalEntries: s.listJournal({ readingId: id }).map((j) => ({ title: j.title, body: j.body }))
+      }
+      const md = readingToMarkdown(r, s.getSpreadFor(id), d.pm.content.cardById, chosen.content, chosen.source === 'ai' ? 'AI' : 'Rules', extras)
       const path = await d.ui.saveFile(`tarot-reading-${new Date(r.createdAt).toISOString().slice(0, 10)}.md`, [{ name: 'Markdown', extensions: ['md'] }])
       if (!path) return false
       writeFileSync(path, md, 'utf8'); return true
     },
-    'export:pdf': async ({ id }) => {
+    'export:pdf': async ({ id, interpId }) => {
       const s = S(); const r = s.getReading(id); if (!r?.interpretation) throw new Error('Nothing to export yet')
+      const chosen = (interpId !== undefined ? s.listInterpretations(id).find((x) => x.id === interpId) : undefined) ?? r.interpretation
       const spread = s.getSpreadFor(id)
-      const badge = r.interpretation.source === 'ai' ? 'AI' : 'Rules'
-      const md = readingToMarkdown(r, spread, d.pm.content.cardById, r.interpretation.content, badge)
+      const badge = chosen.source === 'ai' ? 'AI' : 'Rules'
+      const extras = {
+        notes: r.notes,
+        followUps: s.listMessages(id, 200),
+        journalEntries: s.listJournal({ readingId: id }).map((j) => ({ title: j.title, body: j.body }))
+      }
+      const md = readingToMarkdown(r, spread, d.pm.content.cardById, chosen.content, badge, extras)
       const template = (s.getSettings().pdf_template || 'parchment') as PdfTemplate
       const wantThumbs = s.getSettings().pdf_thumbnails !== 'false'
       const thumbnails: PdfCardThumb[] = []
@@ -166,6 +180,66 @@ export function createHandlers(d: Deps): HandlerMap {
         thumbnails
       })
       writeFileSync(path, await d.ui.htmlToPdf(html)); return true
+    },
+    'export:booklet': async ({ ym }) => {
+      const s = S()
+      const ymOf = (ms: number) => {
+        const dt = new Date(ms)
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
+      }
+      const readings = s.listReadings(500).filter((r) => ymOf(r.createdAt) === ym && r.interpretation)
+      const dailies = s.listDailyCards().filter((dc) => dc.date.startsWith(`${ym}-`))
+      const journals = s.listJournal({}).filter((j) => ymOf(j.createdAt) === ym && !j.readingId)
+      if (!readings.length && !dailies.length && !journals.length) throw new Error(`No readings, daily cards, or journal entries found for ${ym}.`)
+      const out: string[] = [
+        `# Monthly Tarot Booklet — ${ym}`,
+        '',
+        `*${readings.length} reading${readings.length === 1 ? '' : 's'} · ${dailies.length} daily card${dailies.length === 1 ? '' : 's'} · ${journals.length} journal entr${journals.length === 1 ? 'y' : 'ies'}*`,
+        ''
+      ]
+      if (dailies.length) {
+        out.push('## Daily cards', '')
+        for (const dc of dailies) {
+          const cardName = d.pm.content.cardById.get(dc.cardId)?.name ?? dc.cardId
+          const ref = s.getDailyReflection(dc.date)
+          out.push(`### ${dc.date} — ${cardName}${dc.isReversed ? ' (reversed)' : ''}`, '')
+          if (ref?.text) out.push(ref.text.trim(), '')
+        }
+      }
+      if (readings.length) {
+        out.push('## Readings', '')
+        for (const r of [...readings].reverse()) {
+          const spread = s.getSpreadFor(r.id)
+          const badge = r.interpretation!.source === 'ai' ? 'AI' : 'Rules'
+          const sectionMd = readingToMarkdown(r, spread, d.pm.content.cardById, r.interpretation!.content, badge, {
+            notes: r.notes,
+            followUps: s.listMessages(r.id, 200),
+            journalEntries: s.listJournal({ readingId: r.id }).map((j) => ({ title: j.title, body: j.body }))
+          })
+          // Demote nested heading levels and omit per-reading footer divider inside the booklet.
+          const trimmed = sectionMd.split('\n---\n')[0].replace(/^#/gm, '##')
+          out.push(trimmed, '', '---', '')
+        }
+      }
+      if (journals.length) {
+        out.push('## Standalone journal notes', '')
+        for (const j of journals) {
+          out.push(`### ${j.title || 'Untitled'} *(${new Date(j.createdAt).toLocaleDateString()})*`, '')
+          if (j.body.trim()) out.push(j.body.trim(), '')
+        }
+      }
+      out.push('---', '*For reflection and entertainment. Not medical, legal, financial or mental-health advice.*')
+      const path = await d.ui.saveFile(`tarot-booklet-${ym}.pdf`, [{ name: 'PDF', extensions: ['pdf'] }])
+      if (!path) return false
+      const template = (s.getSettings().pdf_template || 'parchment') as PdfTemplate
+      const html = readingToHtml(out.join('\n'), {
+        template,
+        spreadName: `Monthly Booklet · ${ym}`,
+        date: new Date().toLocaleDateString(),
+        readingType: 'Tarot Keepsake Booklet'
+      })
+      writeFileSync(path, await d.ui.htmlToPdf(html))
+      return true
     },
     'export:backup': async () => {
       S()
@@ -200,7 +274,11 @@ export function createHandlers(d: Deps): HandlerMap {
       const resolved = await d.aiConn.resolve(); const modelPath = resolved.ref; const modelId = resolved.label || null
       const style = (session.getSettings().ai_style || 'warm') as AiStyle
       const language = (session.getSettings().ai_language === 'ta' ? 'ta' : 'en') as AiLanguage
-      void d.ai.generateReading({ jobId, modelPath, question: p.question, spreadName: p.spreadName, mode: p.mode, style, language, depth: p.depth, cards: p.cards, templateSummary: p.summary, allCards: d.pm.content.cards, onToken: (text) => d.emit('ai:token', { jobId, readingId, text }) })
+      void d.ai.generateReading({
+        jobId, modelPath, question: p.question, spreadName: p.spreadName, mode: p.mode, style, language, depth: p.depth, cards: p.cards, templateSummary: p.summary, allCards: d.pm.content.cards,
+        onToken: (text) => d.emit('ai:token', { jobId, readingId, text }),
+        onStatus: (message) => d.emit('ai:status', { jobId, readingId, message })
+      })
         .then((out) => {
           if (session.isClosed) return // profile switched mid-job: discard
           if (out.source === 'ai') {
@@ -229,7 +307,8 @@ export function createHandlers(d: Deps): HandlerMap {
           content: sourceContent,
           targetLanguage: language,
           allCards: d.pm.content.cards,
-          onToken: (text) => d.emit('ai:token', { jobId, readingId, text })
+          onToken: (text) => d.emit('ai:token', { jobId, readingId, text }),
+          onStatus: (message) => d.emit('ai:status', { jobId, readingId, message })
         })
         .then((out) => {
           if (session.isClosed) return
@@ -256,7 +335,8 @@ export function createHandlers(d: Deps): HandlerMap {
       const session = S(); const jobId = randomUUID()
       const history = session.listMessages(readingId, 6)
       const language = (session.getSettings().ai_language === 'ta' ? 'ta' : 'en') as AiLanguage
-      const out = await d.ai.followUp({ jobId, modelPath: (await d.aiConn.resolve()).ref, reading: readingText(readingId), history, message, language, onToken: (text) => d.emit('ai:token', { jobId, readingId, text }) })
+      const allowedCardNames = promptCards(readingId).cards.map((c) => c.card.name)
+      const out = await d.ai.followUp({ jobId, modelPath: (await d.aiConn.resolve()).ref, reading: readingText(readingId), history, message, language, allowedCardNames, onToken: (text) => d.emit('ai:token', { jobId, readingId, text }) })
       if (session.isClosed) return { ok: false as const, reason: 'profile changed' }
       if (!out.ok) return out.reason === 'distress'
         ? { ok: false as const, reason: 'distress', message: 'It sounds like things may be heavy right now. Please consider reaching out to someone you trust or a local support service. The reading chat is paused.' }
@@ -355,7 +435,44 @@ export function createHandlers(d: Deps): HandlerMap {
       fetchAbort?.abort(); const ac = (fetchAbort = new AbortController())
       try { return await d.fetcher.buildPooledDeck(spec, d.pm.content.cards.map((c) => ({ id: c.id, name: c.name })), (done, total) => d.emit('decks:progress', { done, total, cardId: '' }), ac.signal) } finally { if (fetchAbort === ac) fetchAbort = null }
     },
-    'about:credits': () => ({ ...d.credits(), art: d.credits().art + '\n\n## Your decks\n\n' + renderArtCredits(d.decks.list().filter((x) => x.userDeck).map((x) => ({ ...d.decks.manifestForCredits(x.id) }))), disclaimer: DISCLAIMER })
+    'about:credits': () => ({ ...d.credits(), art: d.credits().art + '\n\n## Your decks\n\n' + renderArtCredits(d.decks.list().filter((x) => x.userDeck).map((x) => ({ ...d.decks.manifestForCredits(x.id) }))), disclaimer: DISCLAIMER }),
+    'about:checkUpdate': async () => {
+      const currentVersion = d.appVersion
+      const parseVer = (v: string) => v.replace(/^v/i, '').split('-')[0].split('.').map((n) => Number(n) || 0)
+      const isNewer = (latest: string, cur: string) => {
+        const a = parseVer(latest), b = parseVer(cur)
+        for (let i = 0; i < Math.max(a.length, b.length); i++) {
+          if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0)
+        }
+        return false
+      }
+      try {
+        const ac = new AbortController()
+        const timer = setTimeout(() => ac.abort(), 8000)
+        try {
+          const r = await fetch('https://api.github.com/repos/Rithanesh/tarots/releases?per_page=1', {
+            headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Tarot-Desktop' },
+            signal: ac.signal
+          })
+          if (!r.ok) return { ok: false as const, currentVersion, error: `GitHub answered HTTP ${r.status}` }
+          const list = (await r.json()) as { tag_name?: string; html_url?: string; prerelease?: boolean }[]
+          const latest = list[0]
+          if (!latest?.tag_name || !latest?.html_url) return { ok: false as const, currentVersion, error: 'No published releases found yet.' }
+          return {
+            ok: true as const,
+            currentVersion,
+            latestTag: latest.tag_name,
+            url: latest.html_url,
+            hasUpdate: isNewer(latest.tag_name, currentVersion),
+            prerelease: !!latest.prerelease
+          }
+        } finally {
+          clearTimeout(timer)
+        }
+      } catch {
+        return { ok: false as const, currentVersion, error: 'Could not reach GitHub (check your internet connection).' }
+      }
+    }
   }
   return h
 }

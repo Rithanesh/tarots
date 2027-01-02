@@ -21,9 +21,11 @@ export const CHANNELS = [
   'readings:reveal',
   'readings:revealAll',
   'readings:save',
+  'readings:setNotes',
   'readings:remove',
   'readings:pick',
   'readings:interpret',
+  'readings:interpretations',
   'readings:list',
   'readings:unfinished',
   'daily:get',
@@ -45,6 +47,7 @@ export const CHANNELS = [
   'insights:get',
   'export:markdown',
   'export:pdf',
+  'export:booklet',
   'export:backup',
   'export:restore',
   'ai:status',
@@ -82,6 +85,7 @@ export const CHANNELS = [
   'decks:fetchCard',
   'decks:cancelFetch',
   'decks:buildPool',
-  'about:credits'
+  'about:credits',
+  'about:checkUpdate'
 ] as const
-export const EVENT_NAMES = ['ai:token', 'ai:done', 'model:progress', 'decks:progress', 'nav'] as const
+export const EVENT_NAMES = ['ai:token', 'ai:status', 'ai:done', 'model:progress', 'decks:progress', 'nav'] as const

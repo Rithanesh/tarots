@@ -46,7 +46,7 @@ export const useApp = create<AppState>((set, get) => ({
     set({ profile: p, cards, cardById: new Map(cards.map((c) => [c.id, c])), page: 'home', params: {} })
     await Promise.all([get().loadSettings(), get().refreshFavorites(), get().refreshDecks()])
   },
-  leaveProfile: async () => { await api.profiles.close(); set({ profile: null, settings: {}, favorites: [], page: 'profiles', params: {} }) },
+  leaveProfile: async () => { await api.profiles.close(); set({ profile: null, settings: {}, favorites: [], imageProblem: false, page: 'profiles', params: {} }) },
   loadSettings: async () => { set({ settings: await api.settings.get() }) },
   setSetting: async (key, value) => {
     try { set({ settings: await api.settings.set({ key: key as never, value }) }) } catch (e) { get().flash(errMsg(e)) }

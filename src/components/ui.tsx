@@ -37,9 +37,10 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
 }
 
 /** Hover/focus info icon tooltip showing what a reading or feature is for. */
-export function InfoTip({ text, label = 'About this reading' }: { text: string; label?: string }) {
+export function InfoTip({ text, label = 'About this reading', align = 'center' }: { text: string; label?: string; align?: 'center' | 'right' | 'left' }) {
+  const pos = align === 'right' ? 'right-0' : align === 'left' ? 'left-0' : 'left-1/2 -translate-x-1/2'
   return (
-    <span className="relative inline-flex items-center group align-middle" onClick={(e) => e.stopPropagation()}>
+    <span className="relative inline-flex items-center group align-middle shrink-0" onClick={(e) => e.stopPropagation()}>
       <span
         tabIndex={0}
         role="img"
@@ -50,7 +51,7 @@ export function InfoTip({ text, label = 'About this reading' }: { text: string; 
       </span>
       <span
         role="tooltip"
-        className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute z-40 bottom-full left-1/2 -translate-x-1/2 mb-2 w-60 rounded-xl border border-[var(--gold)]/60 bg-[var(--bg)]/95 px-3 py-2 text-xs font-normal normal-case leading-snug text-[var(--text)] shadow-xl text-left"
+        className={`pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute z-50 bottom-full ${pos} mb-2 w-60 max-w-[calc(100vw-3rem)] rounded-xl border border-[var(--gold)]/60 bg-[var(--bg)]/95 px-3 py-2 text-xs font-normal normal-case leading-snug text-[var(--text)] shadow-xl text-left`}
       >
         {text}
       </span>
@@ -82,11 +83,12 @@ export function RichInline({ text }: { text: string }) {
   return <>{renderInline(text)}</>
 }
 
-/** Animated crystal ball & orbiting magic orbs loader with cycling wording. Respects reduced motion. */
+/** Animated crystal ball & orbiting magic orbs loader with cycling wording and elapsed timer. Respects reduced motion. */
 export function ArcaneLoader({
   phrases,
   subtitle,
   prefix,
+  statusNote,
   action,
   compact = false,
   className = ''
@@ -94,17 +96,25 @@ export function ArcaneLoader({
   phrases: string[]
   subtitle?: string
   prefix?: string
+  statusNote?: string
   action?: ReactNode
   compact?: boolean
   className?: string
 }) {
   const [idx, setIdx] = useState(0)
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    const start = Date.now()
+    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
   useEffect(() => {
     if (phrases.length <= 1) return
     const id = window.setInterval(() => setIdx((n) => (n + 1) % phrases.length), 3600)
     return () => window.clearInterval(id)
   }, [phrases.length])
   const current = phrases[idx % phrases.length] ?? 'Consulting the arcana…'
+  const fmtElapsed = elapsed >= 60 ? `${Math.floor(elapsed / 60)}m ${String(elapsed % 60).padStart(2, '0')}s` : `${elapsed}s`
   return (
     <div
       role="status"
@@ -120,11 +130,18 @@ export function ArcaneLoader({
         <span className="arcane-mote arcane-mote-c" />
       </div>
       <div className="min-w-0 flex-1 text-left">
-        <div key={current} className={`arcane-phrase font-medium ${compact ? 'text-sm' : 'text-[15px]'} text-[var(--gold)]`}>
-          {prefix && <span className="muted font-normal">{prefix}</span>}
-          {current}
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+          <div key={current} className={`arcane-phrase font-medium ${compact ? 'text-sm' : 'text-[15px]'} text-[var(--gold)]`}>
+            {prefix && <span className="muted font-normal">{prefix}</span>}
+            {current}
+          </div>
+          {!compact && elapsed > 0 && <span className="muted text-xs tabular-nums shrink-0">{fmtElapsed}</span>}
         </div>
-        {subtitle && <div className="muted text-xs mt-0.5 leading-snug">{subtitle}</div>}
+        {(statusNote || subtitle) && (
+          <div className={`text-xs mt-0.5 leading-snug ${statusNote ? 'text-[var(--accent)]' : 'muted'}`}>
+            {statusNote || subtitle}
+          </div>
+        )}
         <div className="arcane-bar" aria-hidden="true" />
       </div>
       {action && <div className="shrink-0">{action}</div>}

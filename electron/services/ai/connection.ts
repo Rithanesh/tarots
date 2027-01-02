@@ -7,6 +7,7 @@ import type { AiConnectionConfig } from '@shared/ipc'
 import { DEFAULT_OLLAMA_URL, OllamaClient, OllamaTransport, pickModel, validateOllamaUrl, type OllamaModel } from './ollama'
 import { DEFAULT_OPENAI_URL, OpenAiClient, OpenAiTransport, pickOpenAiModel, validateOpenAiUrl } from './openaiCompat'
 import { createCloudTransport, listCloudModels, pickCloudModel, redactApiKey, validateCloudUrl } from './cloud'
+import { ENC_PREFIX, NOOP_CIPHER, type SecretCipher } from './secretStore'
 import type { GenerateRequest, InferenceTransport } from './transport'
 
 export const CloudProfileSchema = z.object({
@@ -15,7 +16,7 @@ export const CloudProfileSchema = z.object({
   provider: z.enum(CLOUD_PROVIDER_IDS),
   baseUrl: z.string().max(300),
   model: z.string().max(200).nullable(),
-  apiKey: z.string().min(1).max(400)
+  apiKey: z.string().min(1).max(2000)
 })
 export type CloudProfile = z.infer<typeof CloudProfileSchema>
 
@@ -25,7 +26,7 @@ export const ConnectionSchema = z.object({
   ollamaModel: z.string().max(200).nullable(),
   openaiUrl: z.string().max(200),
   openaiModel: z.string().max(200).nullable(),
-  openaiApiKey: z.string().max(200).nullable(),
+  openaiApiKey: z.string().max(2000).nullable(),
   allowRemote: z.boolean(),
   cloudProfiles: z.array(CloudProfileSchema).max(20).default([]),
   activeCloudId: z.string().max(64).nullable().default(null),
@@ -51,17 +52,45 @@ export interface Resolved { ref: string | null; label: string; via: 'ollama' | '
 export class AiConnection {
   private cache: { at: number; key: string; d: Detection } | null = null
   private openaiCache: { at: number; key: string; d: Detection } | null = null
-  constructor(private file: string, private selectedGguf: () => { ref: string | null; label: string }, private fetchImpl: typeof fetch = fetch, private ram = totalmem()) {}
+  constructor(
+    private file: string,
+    private selectedGguf: () => { ref: string | null; label: string },
+    private fetchImpl: typeof fetch = fetch,
+    private ram = totalmem(),
+    private cipher: SecretCipher = NOOP_CIPHER
+  ) {}
 
   private write(next: Connection) {
-    writeFileSync(this.file, JSON.stringify(next, null, 1), { mode: 0o600 })
+    const onDisk: Connection = {
+      ...next,
+      openaiApiKey: next.openaiApiKey ? this.cipher.encrypt(next.openaiApiKey) : null,
+      cloudProfiles: next.cloudProfiles.map((p) => ({
+        ...p,
+        apiKey: this.cipher.encrypt(p.apiKey)
+      }))
+    }
+    writeFileSync(this.file, JSON.stringify(onDisk, null, 1), { mode: 0o600 })
     this.cache = null
     this.openaiCache = null
     return next
   }
 
   get(): Connection {
-    try { return ConnectionSchema.parse({ ...DEFAULT_CONNECTION, ...JSON.parse(readFileSync(this.file, 'utf8')) }) } catch { return { ...DEFAULT_CONNECTION, cloudProfiles: [] } }
+    try {
+      const parsed = ConnectionSchema.parse({ ...DEFAULT_CONNECTION, ...JSON.parse(readFileSync(this.file, 'utf8')) })
+      return {
+        ...parsed,
+        openaiApiKey: parsed.openaiApiKey ? this.cipher.decrypt(parsed.openaiApiKey) || null : null,
+        cloudProfiles: parsed.cloudProfiles
+          .map((p) => ({
+            ...p,
+            apiKey: p.apiKey.startsWith(ENC_PREFIX) ? this.cipher.decrypt(p.apiKey) : p.apiKey
+          }))
+          .filter((p) => p.apiKey.length > 0)
+      }
+    } catch {
+      return { ...DEFAULT_CONNECTION, cloudProfiles: [] }
+    }
   }
 
   /** Redacted view safe to send over IPC — never exposes raw API keys. */

@@ -18,7 +18,7 @@ export const AI_LANGUAGES: readonly AiLanguageInfo[] = [
     nativeLabel: 'English',
     description: 'Simple, everyday English',
     promptInstruction:
-      'Language: write in plain, simple, everyday English that anyone can understand on the first read. Use short sentences and familiar words. Avoid heavy academic or fancy jargon (never use words like "equanimity", "recalibration", "intellectualize", "paradigm", "modality", "juxtaposition", "visceral", "trajectory", "archetype", or "command a new narrative").',
+      'Language: write ALL descriptive prose values in plain, simple, everyday English letters only. Use short sentences and familiar words. Do NOT include Tamil, Hindi, Arabic, or any other non-English script. Avoid heavy academic or fancy jargon (never use words like "equanimity", "recalibration", "intellectualize", "paradigm", "modality", "juxtaposition", "visceral", "trajectory", "archetype", or "command a new narrative").',
     tokenMultiplier: 1
   },
   {
@@ -27,7 +27,7 @@ export const AI_LANGUAGES: readonly AiLanguageInfo[] = [
     nativeLabel: 'தமிழ் (Tamil)',
     description: 'Simple, everyday Tamil (எளிய தமிழ்)',
     promptInstruction:
-      'Language: write ALL descriptive prose values in natural, simple, everyday Tamil (எளிய தமிழ், Tamil script) that a regular reader can understand comfortably—avoid stiff literary/Pandita Tamil (செந்தமிழ்). Keep ALL JSON keys and ALL "cardId" values strictly in English. When naming a card inside Tamil prose, you may write the Tamil meaning followed by the English name in brackets if helpful, e.g. "ஐந்து வாள்கள் (Five of Swords)".',
+      'Language: write ALL descriptive prose values in natural, clear, meaningful, everyday Tamil (எளிய, இயல்பான தமிழ்) using Tamil letters (தமிழ்), numbers, and standard punctuation. English tarot card names (e.g. "Five of Swords", "The Hermit", "The Chariot") and occasional familiar English words or dates are allowed when natural. STRICTLY FORBIDDEN inside prose values: Arabic/Urdu letters, Hindi/Devanagari letters, and Bengali/Malayalam/Telugu/Kannada/Chinese/Cyrillic letters. Write sentences that actually make natural, human sense in spoken/readable Tamil, not robotic word-for-word translation. Keep JSON keys and "cardId" values strictly in English.',
     tokenMultiplier: 1.5
   }
 ] as const

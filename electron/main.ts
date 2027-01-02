@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, session } from 'electron'
+import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, session } from 'electron'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -12,6 +12,7 @@ import { createHandlers, dispatch, loadCredits } from './ipc/handlers'
 import { AiConnection, RoutedTransport } from './services/ai/connection'
 import { OllamaTransport } from './services/ai/ollama'
 import { OpenAiTransport } from './services/ai/openaiCompat'
+import { createElectronCipher } from './services/ai/secretStore'
 import { ImageFetcher } from './services/imageFetcher'
 
 // No network at runtime except user-started model downloads (made from main via ModelManager).
@@ -98,7 +99,13 @@ if (!gotSingleInstanceLock) {
     pm = new ProfileManager(userData)
     const decks = new DeckService(assetsDir, join(userData, 'decks'), pm.content.cards.map((c) => ({ id: c.id, name: c.name })), () => pm?.current?.getSettings().adult_enabled === 'true')
     const models = new ModelManager(join(userData, 'models'), loadCandidates()) // models live outside the app and profile folders
-    const aiConn = new AiConnection(join(userData, 'ai-connection.json'), () => ({ ref: models.selectedPath(), label: models.selected() ?? '' }))
+    const aiConn = new AiConnection(
+      join(userData, 'ai-connection.json'),
+      () => ({ ref: models.selectedPath(), label: models.selected() ?? '' }),
+      fetch,
+      undefined,
+      createElectronCipher(safeStorage)
+    )
     const transport = new RoutedTransport(
       new UtilityTransport(join(__dirname, 'inference.js')),
       () => new OllamaTransport(aiConn.client(), () => models.getSettings().contextLength),
