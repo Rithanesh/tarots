@@ -1,6 +1,6 @@
 {
   "name": "tarot-desktop",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "Offline-first tarot desktop app (macOS & Windows). Hobby project.",
   "main": "out/main/index.js",

@@ -18,7 +18,12 @@ export function PinBoxes({ value, onChange, onComplete, length = 4, autoFocus = 
 
   useEffect(() => {
     if (autoFocus) {
-      const t = window.setTimeout(() => refs.current[0]?.focus(), 30)
+      const t = window.setTimeout(() => {
+        // Don't yank focus back to digit 1 if the user (or fast typing) already moved into another PIN box.
+        if (!refs.current.includes(document.activeElement as HTMLInputElement)) {
+          refs.current[0]?.focus()
+        }
+      }, 30)
       return () => window.clearTimeout(t)
     }
   }, [autoFocus])
